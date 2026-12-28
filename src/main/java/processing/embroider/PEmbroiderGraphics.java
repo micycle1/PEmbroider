@@ -221,6 +221,16 @@ public class PEmbroiderGraphics {
 		this(_app,_app.width,_app.height);
 	}
 
+	/** An offscreen canvas with one pixel per unit, even if the sketch has a higher pixel density */
+	PGraphics createRaster(int w, int h) {
+		PGraphics pg = app.createGraphics(w,h);
+		if (pg.pixelDensity != 1) {
+			pg.pixelDensity = 1;
+			pg.setSize(w,h);
+		}
+		return pg;
+	}
+
 	/**
 	* Set the output file path.
 	* The filename should include the file type extension. 
@@ -1467,7 +1477,7 @@ public class PEmbroiderGraphics {
 		bb.y -= PApplet.abs(d)*2;
 		bb.w += 4*PApplet.abs(d);
 		bb.h += 4*PApplet.abs(d);
-		PGraphics pg = app.createGraphics(PApplet.ceil(bb.w), PApplet.ceil(bb.h));
+		PGraphics pg = createRaster(PApplet.ceil(bb.w), PApplet.ceil(bb.h));
 		pg.beginDraw();
 		pg.background(d<0?0:255);
 		pg.translate(-bb.x,-bb.y);
@@ -1522,7 +1532,7 @@ public class PEmbroiderGraphics {
 		}
 		BBox bb = new BBox(polys,0);
 		
-		PGraphics pg = app.createGraphics((int)PApplet.ceil(bb.w),(int)PApplet.ceil(bb.h));
+		PGraphics pg = createRaster((int)PApplet.ceil(bb.w),(int)PApplet.ceil(bb.h));
 		pg.beginDraw();
 		pg.background(0);
 		pg.fill(255);
@@ -1567,7 +1577,7 @@ public class PEmbroiderGraphics {
 		bb.y -= d*2;
 		bb.w += d*4;
 		bb.h += d*4;
-		PGraphics pg = app.createGraphics((int)PApplet.ceil(bb.w),(int)PApplet.ceil(bb.h));
+		PGraphics pg = createRaster((int)PApplet.ceil(bb.w),(int)PApplet.ceil(bb.h));
 		pg.beginDraw();
 		pg.background(0);
 		pg.fill(255);
@@ -1737,7 +1747,7 @@ public class PEmbroiderGraphics {
 		bb.w += n*d*2;
 		bb.h += n*d*2;
 		
-		PGraphics pg = app.createGraphics((int)(bb.w*scl), (int)(bb.h*scl));
+		PGraphics pg = createRaster((int)(bb.w*scl), (int)(bb.h*scl));
 		List<List<PVector>> polys2 = new ArrayList<List<PVector>>();
 		
 		int hn = n/2;
@@ -1859,7 +1869,7 @@ public class PEmbroiderGraphics {
 		bb.w += d*4;
 		bb.h += d*4;
 		
-		PGraphics pg = app.createGraphics((int)bb.w, (int)bb.h);
+		PGraphics pg = createRaster((int)bb.w, (int)bb.h);
 		pg.beginDraw();
 		pg.background(0);
 		pg.stroke(255);
@@ -2097,7 +2107,7 @@ public class PEmbroiderGraphics {
 		bb.w += margin*2;
 		bb.h += margin*2;
 		
-		PGraphics pg = app.createGraphics((int)bb.w, (int)bb.h);
+		PGraphics pg = createRaster((int)bb.w, (int)bb.h);
 		pg.beginDraw();
 		pg.background(0);
 		pg.stroke(255);
@@ -2551,7 +2561,7 @@ public class PEmbroiderGraphics {
 		PVector c = centerpoint(poly);
 		float r = PApplet.max(bb.w,bb.h)*200f;
 		
-		PGraphics pg = app.createGraphics((int)PApplet.ceil(bb.w), (int)PApplet.ceil(bb.h));
+		PGraphics pg = createRaster((int)PApplet.ceil(bb.w), (int)PApplet.ceil(bb.h));
 
 		float dd = d;
 		float a = 0;
@@ -2646,7 +2656,7 @@ public class PEmbroiderGraphics {
 		bb.y = 0;
 		poly = translated(poly,-ox,-oy);
 		
-		PGraphics pg = app.createGraphics((int)PApplet.ceil(bb.w), (int)PApplet.ceil(bb.h));
+		PGraphics pg = createRaster((int)PApplet.ceil(bb.w), (int)PApplet.ceil(bb.h));
 
 		float dd = 0;
 
@@ -2792,7 +2802,7 @@ public class PEmbroiderGraphics {
 		bb.y = 0;
 		poly = translated(poly,-ox,-oy);
 		
-		PGraphics pg = app.createGraphics((int)PApplet.ceil(bb.w), (int)PApplet.ceil(bb.h));
+		PGraphics pg = createRaster((int)PApplet.ceil(bb.w), (int)PApplet.ceil(bb.h));
 
 		float dd = 0;
 
@@ -2915,7 +2925,7 @@ public class PEmbroiderGraphics {
 		BBox bb = new BBox(poly);
 
 
-		PGraphics pg = app.createGraphics((int)bb.w,(int)bb.h);
+		PGraphics pg = createRaster((int)bb.w,(int)bb.h);
 		pg.beginDraw();
 		pg.background(0);
 		pg.noStroke();
@@ -2951,7 +2961,7 @@ public class PEmbroiderGraphics {
 
 		BBox bb = new BBox(poly);
 
-		PGraphics pg = app.createGraphics((int)bb.w,(int)bb.h);
+		PGraphics pg = createRaster((int)bb.w,(int)bb.h);
 		pg.beginDraw();
 		pg.background(0);
 		pg.noStroke();
@@ -3120,6 +3130,7 @@ public class PEmbroiderGraphics {
 	 *  @return         the hatching as an array of polys
 	 */
 	public List<List<PVector>> hatchDrunkWalkRaster(PImage im, int rad, int maxIter){
+		im = PEmbroiderTrace.atUnitDensity(im);
 		// for polygons already rendered as an image. this is usually more robust for complex polygons and is the default most of the time
 		
 		List<List<PVector>> contours = PEmbroiderTrace.findContours(im); // find the polygons in the raster image
@@ -3801,6 +3812,7 @@ public class PEmbroiderGraphics {
 	 *  @param y    y coordinate of upper left corner to start drawing
 	 */
 	public void hatchRaster(PImage im, float x, float y) {
+		im = PEmbroiderTrace.atUnitDensity(im);
 		List<List<PVector>> polys = new ArrayList<List<PVector>>();
 		
 		float hatch_angle = HATCH_ANGLE;
@@ -4371,7 +4383,7 @@ public class PEmbroiderGraphics {
 					bb.y -= 10;
 					bb.w += 20;
 					bb.h += 20;
-					PGraphics pg = app.createGraphics((int)bb.w, (int)bb.h);
+					PGraphics pg = createRaster((int)bb.w, (int)bb.h);
 					pg.beginDraw();
 					pg.background(0);
 					pg.noStroke();
@@ -4733,7 +4745,7 @@ public class PEmbroiderGraphics {
 
 		// go backwards, accumulating the area covered by the groups on top
 		boolean[] covered = new boolean[width*height];
-		PGraphics pg = app.createGraphics(width,height);
+		PGraphics pg = createRaster(width,height);
 		
 		for (int i = groups.size()-1; i >= 0; i--) {
 			
@@ -4860,7 +4872,7 @@ public class PEmbroiderGraphics {
 	 * @param h    height
 	 */
 	public void image(PImage im, int x, int y, int w, int h) {
-		PGraphics im2  = app.createGraphics(w,h);
+		PGraphics im2  = createRaster(w,h);
 		im2.beginDraw();
 		im2.image(im,0,0,w,h);
 //		im2.filter(PConstants.INVERT);
@@ -4917,7 +4929,7 @@ public class PEmbroiderGraphics {
 		HashMap<PShape,Boolean> styles = new HashMap<PShape,Boolean>();
 		saveStyles(sh,styles);
 		sh.disableStyle();
-		PGraphics pg = app.createGraphics(w+pad*2, h+pad*2);
+		PGraphics pg = createRaster(w+pad*2, h+pad*2);
 		pg.beginDraw();
 		pg.background(0);
 		pg.fill(255);
@@ -5013,7 +5025,7 @@ public class PEmbroiderGraphics {
 	 */
 	public List<List<PVector>> customField(PImage mask, VectorField vf, float d, int minVertices, int maxVertices, int maxIter){
 		List<List<PVector>> polys = new ArrayList<List<PVector>>();
-		PGraphics pg = app.createGraphics(mask.width,mask.height);
+		PGraphics pg = createRaster(mask.width,mask.height);
 		pg.beginDraw();
 		pg.background(255);
 		pg.image(mask,0,0);
@@ -5064,6 +5076,7 @@ public class PEmbroiderGraphics {
 	 * @return             the hatching as a list of polylines
 	 */
 	public List<List<PVector>> hatchParallelRaster(PImage mask, float ang, float d, float step) {
+		mask = PEmbroiderTrace.atUnitDensity(mask);
 		List<List<PVector>> polys = new ArrayList<List<PVector>>();
 		
 		float r = PApplet.sqrt(mask.width*mask.width+mask.height*mask.height)*1.05f;
@@ -5218,6 +5231,7 @@ public class PEmbroiderGraphics {
 	  * @param mask   a mask, black means off, white means on
 	  */	
 	 public void clip(List<List<PVector>> polys, PImage mask) { 
+		 mask = PEmbroiderTrace.atUnitDensity(mask);
 		 for (int i = 0; i < polys.size(); i++) {
 			 polys.set(i,resample(polys.get(i),2,2,0,0));
 		 }
@@ -5549,7 +5563,7 @@ public class PEmbroiderGraphics {
 				pushPolyline(polys.get(i), currentFill);
 			}
 		} else if (TRUE_FONT != null) {
-			PGraphics pg0 = app.createGraphics(1, 1);
+			PGraphics pg0 = createRaster(1, 1);
 			pg0.beginDraw();
 			pg0.textFont(TRUE_FONT);
 			pg0.textSize(FONT_SCALE);
@@ -5563,7 +5577,7 @@ public class PEmbroiderGraphics {
 				return; // nothing to draw
 			}
 
-			PGraphics pg = app.createGraphics((int) PApplet.ceil(tw), (int) PApplet.ceil(ta + td));
+			PGraphics pg = createRaster((int) PApplet.ceil(tw), (int) PApplet.ceil(ta + td));
 			pg.beginDraw();
 			pg.background(0);
 			pg.fill(255);
@@ -5838,7 +5852,7 @@ public class PEmbroiderGraphics {
 //					 drawRender().save("/Users/studio/Downloads/rcmc-"+hashCode()+".png");
 				 }
 				 PGraphics drawRender(){
-					 PGraphics pg = app.createGraphics(w,h);
+					 PGraphics pg = createRaster(w,h);
 					 pg.beginDraw();
 					 pg.loadPixels();
 					 for (int i = 0; i < render.length; i++){
@@ -5914,7 +5928,7 @@ public class PEmbroiderGraphics {
 				 List<List<Integer>> indices = new ArrayList<List<Integer>>();
 				 for (int i = 0; i < polys.size(); i++) {
 					 if (i == 0 || (!cols.get(i).equals(cols.get(i-1)))) {
-						 PGraphics pg = app.createGraphics(w,h);
+						 PGraphics pg = createRaster(w,h);
 						 pg.beginDraw();
 						 pg.background(0);
 						 pg.endDraw();
@@ -5996,7 +6010,7 @@ public class PEmbroiderGraphics {
 	 void throwNPE() {// hack to throw null pointer exception
 		PGraphics pg = null;
 		if (app.random(1)>999) {// silence eclipse warning
-			pg = app.createGraphics(0,0);
+			pg = createRaster(0,0);
 		}
 		pg.rect(0,0,0,0);
 		 

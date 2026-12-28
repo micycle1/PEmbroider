@@ -37,6 +37,7 @@ public class PEmbroiderHatchSatin {
 			h = _h;
 		}
 		Im (PImage im){
+			im = PEmbroiderTrace.atUnitDensity(im);
 			data = new int[im.width*im.height];
 			im.loadPixels();
 			for (int i = 0; i < im.width*im.height; i++){
@@ -730,7 +731,7 @@ public class PEmbroiderHatchSatin {
 		return hatchSatinRaster(G,im,d,n);
 	}
 	static List<List<PVector>> hatchSatinRaster(PEmbroiderGraphics G, PImage im, float d, int n){
-		PGraphics pg = G.app.createGraphics((int)PApplet.ceil(im.width/2f), (int)PApplet.ceil(im.height/d));
+		PGraphics pg = G.createRaster((int)PApplet.ceil(im.width/2f), (int)PApplet.ceil(im.height/d));
 		float sx = (float)im.width/(float)pg.width;
 		float sy = (float)im.height/(float)pg.height;
 		pg.beginDraw();
@@ -798,6 +799,7 @@ public class PEmbroiderHatchSatin {
 		if (PApplet.abs(ang) < 0.00001f) {
 			return hatchSatinRaster(G,im,d,n);
 		}
+		im = PEmbroiderTrace.atUnitDensity(im);
 		im.loadPixels();
 		int xmin = im.width;
 		int xmax = 0;
@@ -829,7 +831,7 @@ public class PEmbroiderHatchSatin {
 		int h = (int)PApplet.ceil(hh*2)+4;
 		float cx = (xmin+xmax)/2f; // center of the shape
 		float cy = (ymin+ymax)/2f;
-		PGraphics pg = G.app.createGraphics(w, h);
+		PGraphics pg = G.createRaster(w, h);
 		pg.beginDraw();
 		pg.background(0);
 		pg.translate(w/2f, h/2f);

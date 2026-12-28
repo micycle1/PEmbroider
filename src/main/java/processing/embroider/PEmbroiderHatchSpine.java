@@ -24,6 +24,7 @@ public class PEmbroiderHatchSpine{
 		 hatchSpineVF(mask,G.HATCH_SPACING);
 	 }
 	 public static void hatchSpine(PImage mask, float d) {
+		 mask = PEmbroiderTrace.atUnitDensity(mask);
 		 int w = mask.width;
 		 int h = mask.height;
 		 boolean[] im = new boolean[w*h];
@@ -58,7 +59,7 @@ public class PEmbroiderHatchSpine{
 		 }
 
 
-		 PGraphics pg = G.app.createGraphics(w,h);
+		 PGraphics pg = G.createRaster(w,h);
 		 pg.beginDraw();
 		 pg.background(0);
 
@@ -249,6 +250,7 @@ public class PEmbroiderHatchSpine{
 
 	}
 	 public static void hatchSpineSmooth(PImage mask, float d) {
+		 mask = PEmbroiderTrace.atUnitDensity(mask);
 		 int w = mask.width;
 		 int h = mask.height;
 		 boolean[] im = new boolean[w*h];
@@ -298,7 +300,7 @@ public class PEmbroiderHatchSpine{
 //			 pushPolyline(contours.get(i),currentStroke,0);
 		 }
 		 
-		 PGraphics pg = G.app.createGraphics(w,h);
+		 PGraphics pg = G.createRaster(w,h);
 		 pg.beginDraw();
 		 pg.background(255);
 
@@ -429,6 +431,7 @@ public class PEmbroiderHatchSpine{
 	 }
 	 
 	 public static void hatchSpineVF(PImage mask, float d, int maxVertices) {
+		 mask = PEmbroiderTrace.atUnitDensity(mask);
 
 		 int w = mask.width;
 		 int h = mask.height;
@@ -573,7 +576,7 @@ public class PEmbroiderHatchSpine{
 //		 int maxVertices = 2000;
 		 int minVertices = 3;
 		 List<List<PVector>> polys = new ArrayList<List<PVector>>();
-		 PGraphics pg2 = G.app.createGraphics(mask.width,mask.height);
+		 PGraphics pg2 = G.createRaster(mask.width,mask.height);
 		 pg2.beginDraw();
 		 pg2.background(255);
 		 pg2.image(mask,0,0);

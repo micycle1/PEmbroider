@@ -345,7 +345,24 @@ public class PEmbroiderTrace {
 	}
 
 	
+	/** An image with one pixel per unit. Images drawn by a sketch on a high-density display can have more */
+	static PImage atUnitDensity(PImage im) {
+		int d = im.pixelDensity;
+		if (d == 1) {
+			return im;
+		}
+		im.loadPixels();
+		PImage ret = new PImage(im.width,im.height,im.format);
+		for (int i = 0; i < im.height; i++) {
+			for (int j = 0; j < im.width; j++) {
+				ret.pixels[i*im.width+j] = im.pixels[i*d*im.pixelWidth+j*d];
+			}
+		}
+		return ret;
+	}
+
 	public static List<List<PVector>> findContours_naive(PImage im){
+		im = atUnitDensity(im);
 		boolean[] bim = new boolean[im.width*im.height];
 		im.loadPixels();
 		for (int i = 0; i < im.width * im.height; i++){
@@ -357,6 +374,7 @@ public class PEmbroiderTrace {
 		return findContours(im,null,null);
 	}
 	public static List<List<PVector>> findContours(PImage im, List<Boolean> oIsHole, List<Integer> oParent){
+		im = atUnitDensity(im);
 		
 		int[] bim = new int[im.width*im.height];
 		im.loadPixels();
@@ -396,9 +414,10 @@ public class PEmbroiderTrace {
 	}
 	
 	public static List<List<List<PVector>>> findIsolines(PImage im, int n, float d) {
+		im = atUnitDensity(im);
+		im.loadPixels();
 		int w = im.width;
 		int h = im.height;
-		im.loadPixels();
 		boolean[] bim = new boolean[w*h];
 		for (int i = 0; i < w*h; i++){
 			bim[i] = ((im.pixels[i]>>16)&0xFF) < 128;
