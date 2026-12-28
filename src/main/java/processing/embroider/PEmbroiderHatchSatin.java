@@ -245,7 +245,7 @@ public class PEmbroiderHatchSatin {
 			if (leftmost.y < 0 || 
 					cache.get(leftmost) == 1 || 
 					cache.get(leftmost.x-1,leftmost.y+1) == 1 ||
-					cache.get(leftmost.x-1,leftmost.y+1) == 1 
+					cache.get(leftmost.x+1,leftmost.y+1) == 1 
 					){
 				break;
 			}
@@ -794,43 +794,46 @@ public class PEmbroiderHatchSatin {
 		return hatchSatinAngledRaster(G,im,ang,d,n);
 	}
 	static ArrayList<ArrayList<PVector>> hatchSatinAngledRaster(PEmbroiderGraphics G, PImage im, float ang, float d, int n){
-		if (PApplet.abs(ang) == 0.00001f) {
-			hatchSatinRaster(G,im,d,n);
+		if (PApplet.abs(ang) < 0.00001f) {
+			return hatchSatinRaster(G,im,d,n);
 		}
 		im.loadPixels();
-		int xmin = 0;
-		int xmax = im.width;
-		int ymin = 0;
-		int ymax = im.height;
+		int xmin = im.width;
+		int xmax = 0;
+		int ymin = im.height;
+		int ymax = 0;
 		for (int i = 0; i < im.height; i++){
 			for (int j = 0; j < im.width; j++){
 				if ((im.pixels[i*im.width+j]&255) > 128){
 					xmin = PApplet.min(j,xmin);
 					ymin = PApplet.min(i,ymin);
-					xmax = PApplet.max(j,xmax);
-					ymax = PApplet.max(i,ymax);
+					xmax = PApplet.max(j+1,xmax);
+					ymax = PApplet.max(i+1,ymax);
 				}
 			}
+		}
+		if (xmax <= xmin) {
+			return new ArrayList<ArrayList<PVector>>(); // nothing to hatch
 		}
 		int rw = xmax-xmin;
 		int rh = ymax-ymin;
 		
 		float a0 = PApplet.atan2(rh,rw);
 		
-		float diag = (float)Math.hypot(rw/2, rh/2);
+		float diag = (float)Math.hypot(rw/2f, rh/2f);
 		float hh = PApplet.max(PApplet.abs(PApplet.sin(ang-a0)),PApplet.abs(PApplet.sin(ang+a0)))*diag;
 		float ww = PApplet.max(PApplet.abs(PApplet.cos(ang-a0)),PApplet.abs(PApplet.cos(ang+a0)))*diag;
 		
 		int w = (int)PApplet.ceil(ww*2)+4;
 		int h = (int)PApplet.ceil(hh*2)+4;
-		int px = (w-im.width)/2;
-		int py = (h-im.height)/2;
+		float cx = (xmin+xmax)/2f; // center of the shape
+		float cy = (ymin+ymax)/2f;
 		PGraphics pg = G.app.createGraphics(w, h);
 		pg.beginDraw();
 		pg.background(0);
-		pg.translate(w/2, h/2);
+		pg.translate(w/2f, h/2f);
 		pg.rotate(ang);
-		pg.translate(-im.width/2, -im.height/2);
+		pg.translate(-cx, -cy);
 		pg.image(im,0,0);
 		pg.endDraw();
 //		G.app.image(pg,0,0);
@@ -841,10 +844,10 @@ public class PEmbroiderHatchSatin {
 		ArrayList<ArrayList<PVector>> pts = hatchSatinRaster(G,pg,d,n);
 		for (int i = 0; i < pts.size(); i++) {
 			for (int j = 0; j < pts.get(i).size(); j++) {
-				float dx = pts.get(i).get(j).x-w/2;
-				float dy = pts.get(i).get(j).y-h/2;
-		        pts.get(i).get(j).x = -px+w/2 + (dx * costh - dy * sinth);
-		        pts.get(i).get(j).y = -py+h/2 + (dx * sinth + dy * costh);
+				float dx = pts.get(i).get(j).x-w/2f;
+				float dy = pts.get(i).get(j).y-h/2f;
+		        pts.get(i).get(j).x = cx + (dx * costh - dy * sinth);
+		        pts.get(i).get(j).y = cy + (dx * sinth + dy * costh);
 			}
 		}
 		return pts;
