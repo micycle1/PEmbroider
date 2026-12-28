@@ -1,0 +1,82 @@
+package processing.embroider;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static processing.embroider.TestApplet.*;
+
+import java.lang.management.ManagementFactory;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import processing.embroider.PEmbroiderHatchSatin.Im;
+import processing.embroider.PEmbroiderHatchSatin.Pt;
+
+/** Section numbers refer to the code review that reported each bug. */
+class PEmbroiderHatchSatinTest {
+
+	private PEmbroiderGraphics e;
+
+	@BeforeEach
+	void setUp() {
+		e = embroidery();
+	}
+
+	// ---- 2.6 empty masks
+
+	@Test
+	void emptyMaskHasNoStitches() {
+		assertEquals(list(), PEmbroiderHatchSatin.hatchSatinRaster(image(50, 50, 0), 4, 5));
+	}
+
+	/** The shape isn't empty, but it vanishes when the mask is scaled down. */
+	@Test
+	void tinyShapeCanBeSatinHatched() {
+		e.noStroke();
+		e.fill(0);
+		e.hatchMode(PEmbroiderGraphics.SATIN);
+		assertDoesNotThrow(() -> e.rect(50, 50, 1, 1));
+	}
+
+	// ---- 2.7 flood fill
+
+	private static int[] floodfill(Im src, Im dst) {
+		int[] area = { 0 };
+		PEmbroiderHatchSatin.floodfillQ(new Im(src.w, src.h), src, dst, new Pt(1, 1), area);
+		return area;
+	}
+
+	@Test
+	void floodFillMovesASinglePixel() {
+		Im src = new Im(5, 5);
+		Im dst = new Im(5, 5);
+		src.set(1, 1, 1);
+		int[] area = floodfill(src, dst);
+		assertEquals(1, area[0], "area");
+		assertEquals(1, dst.get(1, 1), "copied");
+		assertEquals(0, src.get(1, 1), "removed");
+	}
+
+	@Test
+	void floodFillCountsEachPixelOnce() {
+		Im src = new Im(5, 5);
+		src.set(1, 1, 1);
+		src.set(2, 1, 1);
+		src.set(3, 1, 1);
+		assertEquals(3, floodfill(src, new Im(5, 5))[0]);
+	}
+
+	// ---- 4.1 hole bridging
+
+	@Test
+	void bridgingHolesDoesNotAllocateAnImagePerPixel() {
+		Im im = new Im(200, 200);
+		for (int y = 0; y < im.h; y++) {
+			im.set(0, y, 1);
+		}
+		var threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+		long before = threads.getCurrentThreadAllocatedBytes();
+		PEmbroiderHatchSatin.bridgeHoles(im);
+		long allocatedMB = (threads.getCurrentThreadAllocatedBytes() - before) >> 20;
+		assertTrue(allocatedMB < 100, allocatedMB + "MB allocated for a 200x200 image");
+	}
+}
