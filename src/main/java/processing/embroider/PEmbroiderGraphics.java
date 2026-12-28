@@ -631,6 +631,12 @@ public class PEmbroiderGraphics {
 		if (vcn == 0) {
 			return null;
 		}
+		
+		// the lines only meet if they are in the same plane (always true in 2D)
+		float offPlane = PVector.sub(q0,p0).dot(vc);
+		if (offPlane*offPlane > 1e-6f*vcn) {
+			return null;
+		}
 
 		float t = det(PVector.sub(q0,p0), d1, vc)/vcn;
 		float s = det(PVector.sub(q0,p0), d0, vc)/vcn;
@@ -660,18 +666,20 @@ public class PEmbroiderGraphics {
 	 *  
 	 *  @param poly a bunch of bunches of points
 	 *  @param whatever literally pass in whatever. It is necessary because of type erasure in Java, which basically means Java cannot tell the difference between List<T> and List<List<T>> in arguments, so a difference in number of arguments is required for overloading to work
-	 *  @return a vector holding the average value
+	 *  @return a vector holding the average value, or the origin if there are no points
 	 */
 	public PVector centerpoint(ArrayList<ArrayList<PVector>> poly, int whatever) {
 		float x=0;
 		float y=0;
+		int n = 0;
 		for (int i = 0; i < poly.size(); i++) {
 			for (int j = 0; j < poly.get(i).size(); j++) {
 				x += poly.get(i).get(j).x;
 				y += poly.get(i).get(j).y;
+				n++;
 			}
 		}
-		return new PVector(x/(float)poly.size(),y/(float)poly.size());
+		return n == 0 ? new PVector(0,0) : new PVector(x/(float)n,y/(float)n);
 	}
 
 	/** Class for a bounding box
@@ -1065,6 +1073,9 @@ public class PEmbroiderGraphics {
 				mi = i;
 			}
 		}
+		if (mi == -1) {
+			return 0; // the image is empty
+		}
 		return calcPolygonTilt(polys.get(mi));
 	}
 	
@@ -1124,6 +1135,11 @@ public class PEmbroiderGraphics {
 			}
 			float a = (a1+a0)/2;
 			float d2 = d / (PApplet.sin((a1-a0)/2));
+			if (!(PApplet.abs(d2) <= PApplet.abs(d)*10)) {
+				// the line doubles back on itself, so a pointed corner would be extremely long. Cut it short.
+				// a points towards or away from the neighbors depending on the sign of the cosine
+				d2 = PApplet.cos((a1-a0)/2) > 0 ? -PApplet.abs(d) : PApplet.abs(d);
+			}
 
 			float x = p.x + d2*PApplet.cos(a);
 			float y = p.y + d2*PApplet.sin(a);
@@ -1976,7 +1992,7 @@ public class PEmbroiderGraphics {
 
 				pg.beginShape();
 				for (int k = 0; k < m; k++) {
-					float u = (float)k/(float)(m-1);
+					float u = m == 1 ? 0.5f : (float)k/(float)(m-1);
 					float x2 = x0 * (1-u) + x1 * u;
 					float y2 = y0 * (1-u) + y1 * u;
 					if (k == m-1 && lastOn) {
@@ -2218,7 +2234,7 @@ public class PEmbroiderGraphics {
 				
 				pg.beginShape();
 				for (int k = 0; k < m; k++) {
-					float u = (float)k/(float)(m-1);
+					float u = m == 1 ? 0.5f : (float)k/(float)(m-1);
 					float x2 = x0 * (1-u) + x1 * u;
 					float y2 = y0 * (1-u) + y1 * u;
 					if (k == m-1 && lastOn) {
@@ -2499,7 +2515,7 @@ public class PEmbroiderGraphics {
 		}
 
 		for (int i = 0; i < polys.size(); i++) {
-			spirals.addAll(hatchSpiral(polys.get(i),d,maxIter,false));
+			spirals.addAll(hatchSpiral(polys.get(i),d,maxIter,true,reverse));
 		}
 
 		return spirals;
@@ -2630,7 +2646,7 @@ public class PEmbroiderGraphics {
 		
 		ArrayList<ArrayList<PVector>> gone = new ArrayList<ArrayList<PVector>>();
 		
-		for (int k = 0; k < 9999; k++) {
+		for (int k = 0; k < maxIter; k++) {
 			
 			pg.beginDraw();
 			pg.pushMatrix();
@@ -2776,7 +2792,7 @@ public class PEmbroiderGraphics {
 		
 		ArrayList<ArrayList<PVector>> gone = new ArrayList<ArrayList<PVector>>();
 		
-		for (int k = 0; k < 9999; k++) {
+		for (int k = 0; k < maxIter; k++) {
 			
 			pg.beginDraw();
 			pg.pushMatrix();
@@ -2976,7 +2992,7 @@ public class PEmbroiderGraphics {
 		//		pushPolyline(rad,currentFill);
 
 		for (int i = 0; i < n; i++) {
-			float t = (float)i/(float)(n-1);
+			float t = n == 1 ? 0.5f : (float)i/(float)(n-1);
 			float x = x0 * (1-t) + x1 * t;
 			float y = y0 * (1-t) + y1 * t;
 
@@ -3024,7 +3040,7 @@ public class PEmbroiderGraphics {
 		int n = (int)Math.ceil(l/d);
 
 		for (int i = 0; i < n; i++) {
-			float t = (float)i/(float)(n-1);
+			float t = n == 1 ? 0.5f : (float)i/(float)(n-1);
 			float x = x0 * (1-t) + x1 * t;
 			float y = y0 * (1-t) + y1 * t;
 
@@ -3179,6 +3195,11 @@ public class PEmbroiderGraphics {
 				}
 			}
 
+			if (clen > 0) {
+				// segments were skipped, so the stitch starts at the last point that was kept
+				p0 = poly2.get(poly2.size()-1);
+				l = p0.dist(p1);
+			}
 			clen = 0;
 			if (l<maxLen) {
 				poly2.add(p1);
@@ -3226,10 +3247,12 @@ public class PEmbroiderGraphics {
 				for (int j = 1; j < n; j++) {
 //					float rr = app.random(-1f,1f);
 					float rr = 0;
-					if (app.random(0f,1f)<0.5f) {
-						rr = app.randomGaussian()-1;
-					}else {
-						rr = app.randomGaussian()+1;
+					if (randomize != 0) {
+						if (app.random(0f,1f)<0.5f) {
+							rr = app.randomGaussian()-1;
+						}else {
+							rr = app.randomGaussian()+1;
+						}
 					}
 					rr = Math.min(Math.max(rr, -1), 1);
 					lin[j-1] = (float)j/(float)n + rr*randomize*(1f/(float)n)*0.5f;
@@ -3251,7 +3274,8 @@ public class PEmbroiderGraphics {
 
 	/** 
 	 *  Resample a polyline to make it have N vertices. Can be an upsample or a downsample.
-	 *  Each resultant segment will be the same length, +/- floating point percision errors
+	 *  Vertices are evenly spaced along the polyline, +/- floating point percision errors.
+	 *  Both ends of an open polyline are kept. If it's closed (its last vertex repeats the first), the repeated vertex is left out
 	 *  @param poly   the polyline
 	 *  @param n      the desired number of vertices
 	 *  @return       the resampled polyline
@@ -3269,46 +3293,37 @@ public class PEmbroiderGraphics {
 		for (int i = 0; i < poly.size()-1; i++) {
 			l += poly.get(i).dist(poly.get(i+1));
 		}
-		float d = l/(float)n;
-		float clen = 0;
-
-		poly2.add(poly.get(0));
-
-		for (int i = 0; i < poly.size()-1; i++) {
-			PVector p0 = poly.get(i);
-			PVector p1 = poly.get(i+1);
-			float d0 = p0.dist(p1);
-			float pc = (d-clen)/(d0);
-
-			PVector p2 = p0.copy().mult(1-pc).add(p1.copy().mult(pc));
-
-			float d1 = d0;
-			while (pc < 1) {
-				poly2.add(p2);
-				d1 = d1-(d-clen);
-				clen = 0;
-				pc = d/d1;
-				p2 = p2.copy().mult(1-pc).add(p1.copy().mult(pc));
-
+		// when closed, the last vertex would only repeat the first
+		PVector last = poly.get(poly.size()-1);
+		boolean closed = poly.size() > 1 && poly.get(0).x == last.x && poly.get(0).y == last.y;
+		int segments = closed ? n : n-1;
+		
+		int seg = 0;
+		float segStart = 0; // distance along the polyline to vertex number seg
+		for (int i = 0; i < n; i++) {
+			if (i == 0) {
+				poly2.add(poly.get(0).copy());
+				continue;
 			}
-			clen += d1;
-		}    	
-		if (poly2.size() < n) {
-			poly2.add(poly.get(poly.size()-1));
-		}
-		if (poly2.size() > n) {
-//			PApplet.println("???",poly2.size(),n);
-			float ml = Float.POSITIVE_INFINITY;
-			int mi = -1;
-			for (int i = 0; i < poly2.size()-1; i++) {
-				float ll = poly2.get(i).dist(poly2.get(i+1));
-				if (ll < ml) {
-					ml = ll;
-					mi = i;
+			if (i == segments) {
+				poly2.add(last.copy());
+				continue;
+			}
+			float target = l*(float)i/(float)segments;
+			float segLen = 0;
+			while (seg < poly.size()-1) {
+				segLen = poly.get(seg).dist(poly.get(seg+1));
+				if (segStart+segLen >= target) {
+					break;
 				}
+				segStart += segLen;
+				seg++;
 			}
-			if (mi != -1) {
-				poly2.remove(mi);
+			if (seg >= poly.size()-1) {
+				poly2.add(last.copy());
+			}else {
+				float t = segLen == 0 ? 0 : (target-segStart)/segLen;
+				poly2.add(PVector.lerp(poly.get(seg),poly.get(seg+1),t));
 			}
 		}
 		return poly2;
@@ -3337,9 +3352,10 @@ public class PEmbroiderGraphics {
 			dists.add(d);
 		}
 
-		int nr = n;
+		int segments = Math.max(0,n-1); // one less than the number of vertices
+		int nr = segments;
 		for (int i = 0; i < poly.size()-2; i++) {
-			int n0 = (int)((float)n * dists.get(i)/l);
+			int n0 = (int)((float)segments * dists.get(i)/l);
 			nr -= n0;
 			ns.add(n0);
 		}
@@ -3355,7 +3371,6 @@ public class PEmbroiderGraphics {
 			}
 		}
 
-		PApplet.println(poly2.size(),n);
 		return poly2;
 	}
 	
@@ -3400,7 +3415,7 @@ public class PEmbroiderGraphics {
 		ArrayList<ArrayList<PVector>> crosslines = new ArrayList<ArrayList<PVector>>();
 		
 		for (int i = 0; i < n; i++) {
-			float t = (float)i/(float)(n-1);
+			float t = n == 1 ? 0.5f : (float)i/(float)(n-1);
 			float x = x0 * (1-t) + x1 * t;
 			float y = y0 * (1-t) + y1 * t;
 
@@ -3909,6 +3924,9 @@ public class PEmbroiderGraphics {
 	    return (b + t);
 	}
 	public ArrayList<PVector> catmullRomSpline(PVector p0, PVector p1, PVector p2, PVector p3, int numberOfPoints, float alpha){
+		p0 = p0.copy(); // these can be nudged below
+		p1 = p1.copy();
+		p2 = p2.copy();
 		//https://en.wikipedia.org/wiki/Centripetal_Catmull–Rom_spline
 		ArrayList<PVector> newPoints = new ArrayList<PVector>();
 
@@ -4601,6 +4619,9 @@ public class PEmbroiderGraphics {
 	 * @return     the resampled polyline
 	 */
 	public ArrayList<PVector> resampleHalf(ArrayList<PVector> poly) {
+		if (poly.size() <= 2) {
+			return new ArrayList<PVector>(poly);
+		}
 		ArrayList<PVector> poly2 = new ArrayList<PVector>();
 
 		for (int i = 0; i < poly.size()-2; i+=2) {
@@ -5010,7 +5031,7 @@ public class PEmbroiderGraphics {
 		int n = (int)Math.ceil(l/d);
 		
 		for (int i = 0; i < n; i++) {
-			float t = (float)i/(float)(n-1);
+			float t = n == 1 ? 0.5f : (float)i/(float)(n-1);
 			float x = x0 * (1-t) + x1 * t;
 			float y = y0 * (1-t) + y1 * t;
 
