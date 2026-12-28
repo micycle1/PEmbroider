@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Layout of the installable Processing library zip (mvn package -Pprocessing-library) -->
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.2.0 http://maven.apache.org/xsd/assembly-2.2.0.xsd">
+	<id>processing</id>
+	<formats>
+		<format>zip</format>
+	</formats>
+	<baseDirectory>PEmbroider</baseDirectory>
+	<files>
+		<file>
+			<source>library.properties</source>
+			<filtered>true</filtered>
+		</file>
+		<file>
+			<source>LICENSE</source>
+		</file>
+		<file>
+			<source>${project.build.directory}/${project.build.finalName}.jar</source>
+			<outputDirectory>library</outputDirectory>
+			<destName>PEmbroider.jar</destName>
+		</file>
+	</files>
+	<fileSets>
+		<fileSet>
+			<directory>examples</directory>
+		</fileSet>
+		<fileSet>
+			<directory>src/main/java</directory>
+			<outputDirectory>src</outputDirectory>
+		</fileSet>
+		<fileSet>
+			<directory>${project.build.directory}/reports/apidocs</directory>
+			<outputDirectory>reference</outputDirectory>
+		</fileSet>
+	</fileSets>
+</assembly>
