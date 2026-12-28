@@ -703,6 +703,27 @@ public class PEmbroiderHatchSatin {
 		//cache.toPImage().save("?.png");
 	}
 
+	/** The shape that a point is part of. Pixels that only touch at a corner are connected, or thin diagonal lines would fall apart */
+	private static Im connectedShape(Im im, Pt p0){
+		Im ret = new Im(im.w,im.h);
+		ArrayDeque<Pt> Q = new ArrayDeque<Pt>();
+		ret.set(p0,1);
+		Q.add(p0);
+		while (Q.size() > 0){
+			Pt p = Q.remove();
+			for (int dy = -1; dy <= 1; dy++){
+				for (int dx = -1; dx <= 1; dx++){
+					Pt q = new Pt(p.x+dx,p.y+dy);
+					if (im.isOn(q) && !ret.isOn(q)){
+						ret.set(q,1);
+						Q.add(q);
+					}
+				}
+			}
+		}
+		return ret;
+	}
+
 	static List<List<Pt>> satinStitchesMultiple(Im im){
 		return satinStitchesMultiple(G,im);
 	}
@@ -711,7 +732,8 @@ public class PEmbroiderHatchSatin {
 		Im rest = new Im(im);
 		Pt start = hiPt(rest);
 		while (start != null){
-			Im src = new Im(rest);
+			// only one connected shape at a time, as there would be stitches across the gap to the next
+			Im src = connectedShape(rest,start);
 			List<Pt> pts;
 			if (G.SATIN_MODE != PEmbroiderGraphics.BOUSTROPHEDON) {
 				pts = satinStitches(rest,src,start,1);

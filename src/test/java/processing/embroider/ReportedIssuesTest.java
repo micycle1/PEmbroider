@@ -313,4 +313,56 @@ class ReportedIssuesTest {
 		}
 		assertEquals(1, onEdge, "paths along the left edge");
 	}
+
+	// ---- #69: satin joins separate shapes
+
+	@ParameterizedTest
+	@ValueSource(ints = { PEmbroiderGraphics.ZIGZAG, PEmbroiderGraphics.SIGSAG, PEmbroiderGraphics.BOUSTROPHEDON })
+	void satinDoesNotJoinSeparateShapes(int mode) {
+		PEmbroiderBooleanShapeGraphics shapes = new PEmbroiderBooleanShapeGraphics(600, 600);
+		shapes.rect(300, 200, 100, 100);
+		shapes.operator(PEmbroiderBooleanShapeGraphics.AND);
+		shapes.circle(400, 200, 100);
+		shapes.operator(PEmbroiderBooleanShapeGraphics.OR);
+		shapes.circle(100, 100, 100);
+		shapes.operator(PEmbroiderBooleanShapeGraphics.XOR);
+		shapes.circle(150, 100, 100);
+		shapes.operator(PEmbroiderBooleanShapeGraphics.OR);
+		shapes.circle(100, 250, 100);
+		shapes.circle(150, 250, 100);
+		shapes.rect(300, 50, 100, 100);
+		shapes.operator(PEmbroiderBooleanShapeGraphics.DIFFERENCE);
+		shapes.circle(400, 50, 100);
+
+		PEmbroiderGraphics e = new PEmbroiderGraphics(new TestApplet(), 600, 600);
+		e.fill(0);
+		e.noStroke();
+		e.hatchMode(PEmbroiderGraphics.SATIN);
+		e.satinMode(mode);
+		e.image(shapes, 0, 0);
+		PImage mask = shapes.get();
+		for (List<PVector> path : e.polylines) {
+			int outside = 0;
+			for (PVector p : thread(path)) {
+				outside = (mask.get((int) p.x, (int) p.y) & 255) > 128 ? 0 : outside + 1;
+				assertTrue(outside < 15, "thread crosses a gap at " + p);
+			}
+		}
+	}
+
+	@Test
+	void satinKeepsThinDiagonalLinesWhole() {
+		PEmbroiderGraphics e = embroidery(1);
+		PGraphics pg = e.app.createGraphics(200, 200);
+		pg.beginDraw();
+		pg.background(0);
+		pg.stroke(255);
+		pg.strokeWeight(4);
+		pg.line(133, 27, 67, 173);
+		pg.endDraw();
+		e.hatchSpacing(4);
+		e.hatchMode(PEmbroiderGraphics.SATIN);
+		e.hatchRaster(pg);
+		assertEquals(1, e.polylines.size());
+	}
 }
