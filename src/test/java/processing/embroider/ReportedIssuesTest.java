@@ -281,4 +281,36 @@ class ReportedIssuesTest {
 		assertEquals(one.getMinY(), two.getMinY(), 0.01);
 		assertTrue(two.getMaxY() > one.getMaxY() + one.getHeight());
 	}
+
+	// ---- #108: concentric fill of an image
+
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void concentricFillDoesNotRepeatTheEdgeOfAnImage(boolean holes) {
+		PImage image = image(150, 150, 150 * 150);
+		if (holes) {
+			for (int y = 0; y < 150; y++) {
+				for (int x = 0; x < 150; x++) {
+					if (Math.hypot(x - 40, y - 50) < 15 || Math.hypot(x - 100, y - 90) < 20 || Math.hypot(x - 150, y) < 20) {
+						image.pixels[y * 150 + x] = 0xFF000000;
+					}
+				}
+			}
+		}
+		PEmbroiderGraphics e = embroidery(1);
+		e.noStroke();
+		e.fill(0);
+		e.hatchMode(PEmbroiderGraphics.CONCENTRIC);
+		e.image(image, 0, 0);
+		int onEdge = 0;
+		for (List<PVector> path : e.polylines) {
+			for (PVector p : thread(path)) {
+				if (p.x < 1.5 && p.y > 20 && p.y < 130) {
+					onEdge++;
+					break;
+				}
+			}
+		}
+		assertEquals(1, onEdge, "paths along the left edge");
+	}
 }

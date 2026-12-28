@@ -416,11 +416,14 @@ public class PEmbroiderTrace {
 	public static List<List<List<PVector>>> findIsolines(PImage im, int n, float d) {
 		im = atUnitDensity(im);
 		im.loadPixels();
-		int w = im.width;
-		int h = im.height;
+		// with a black border, so that the edge of the image counts as the edge of a shape that touches it
+		int w = im.width+2;
+		int h = im.height+2;
 		boolean[] bim = new boolean[w*h];
 		for (int i = 0; i < w*h; i++){
-			bim[i] = ((im.pixels[i]>>16)&0xFF) < 128;
+			int x = i%w-1;
+			int y = i/w-1;
+			bim[i] = x < 0 || y < 0 || x >= im.width || y >= im.height || ((im.pixels[y*im.width+x]>>16)&0xFF) < 128;
 		}
 		
 		
@@ -448,6 +451,9 @@ public class PEmbroiderTrace {
 			}
 			List<List<PVector>> c = findContours(iso,w,h);
 			for (int i = 0; i < c.size(); i++) {
+				for (PVector p : c.get(i)) {
+					p.sub(1,1);
+				}
 				c.set(i,approxPolyDP(c.get(i),1f));
 			}
 			isolines.add(c);
