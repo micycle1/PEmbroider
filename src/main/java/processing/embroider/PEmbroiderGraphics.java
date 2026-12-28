@@ -892,34 +892,30 @@ public class PEmbroiderGraphics {
 	 *  
 	 *  @param p the point in question
 	 *  @param poly the polygon
-	 *  @param trials try a couple times to be sure, otherwise we might encounter degenerate cases
+	 *  @param trials not used any more, as the result is now exact
 	 *  @return true means inside, false means outside
 	 */
 	public boolean pointInPolygon(PVector p, ArrayList<PVector> poly, int trials){
-		BCircle bcirc = new BCircle(poly);
-		int avg = 0;
-		for (int i = 0; i < trials; i++) {
-			float a = app.random(0,PApplet.PI*2);
-			float x = bcirc.x + (bcirc.r*2f) * PApplet.cos(a);
-			float y = bcirc.y + (bcirc.r*2f) * PApplet.sin(a);
-			if (segmentIntersectPolygon(p,new PVector(x,y),poly).size() % 2 == 1) {
-				avg ++;
-			}
-		}
-		if (avg > (float)(trials)/2f) {
-			return true;
-		}
-		return false;
+		return pointInPolygon(p,poly);
 	}
 	/** Check if a point is inside a polygon.
-	 *  Dumbed down version of pointinPolygon(3) where I pick the number of trials for you
+	 *  Uses the even-odd rule. A point exactly on an edge can be either
 	 *  
 	 *  @param p the point in question
 	 *  @param poly the polygon
 	 *  @return true means inside, false means outside
 	 */
 	public boolean pointInPolygon(PVector p, ArrayList<PVector> poly) {
-		return pointInPolygon(p,poly,3);
+		// count the edges to the right of the point
+		boolean inside = false;
+		for (int i = 0; i < poly.size(); i++) {
+			PVector a = poly.get(i);
+			PVector b = poly.get((i+1)%poly.size());
+			if ((a.y > p.y) != (b.y > p.y) && p.x < a.x + (double)(p.y-a.y)*(b.x-a.x)/(b.y-a.y)) {
+				inside = !inside;
+			}
+		}
+		return inside;
 	}
 	/** Generate a random point that is inside a polygon
 	 *  
@@ -937,7 +933,7 @@ public class PEmbroiderGraphics {
 			float y = bb.y+app.random(0,bb.h);
 
 			PVector p = new PVector(x,y);
-			if (pointInPolygon(p,poly,1)) {
+			if (pointInPolygon(p,poly)) {
 				return p;
 			}
 		}
@@ -1440,15 +1436,6 @@ public class PEmbroiderGraphics {
 				}
 				
 				for (int j = 0; j < poly.size(); j++) {
-					if (pp.dist(poly.get(i))<PApplet.abs(d)-0.1f) {
-						ok = false;
-						break;
-					}
-				}
-				if (!ok) {
-					continue;
-				}
-				for (int j = 0; j < poly.size(); j++) {
 					PVector q0 = poly.get(j);
 					PVector q1 = poly.get((j+1)%poly.size());
 					float dl = pointDistanceToSegment(pp,q0,q1);
@@ -1614,6 +1601,15 @@ public class PEmbroiderGraphics {
 	}
 
 
+	/** Total distance between the vertices of two polygons, when those of the second are offset by d */
+	private static double matchDistance(ArrayList<PVector> poly0, ArrayList<PVector> poly1, int d) {
+		double l = 0;
+		for (int i = 0; i < poly0.size(); i++) {
+			l += poly0.get(i).dist(poly1.get((i+d) % poly1.size()));
+		}
+		return l;
+	}
+
 	/** When the general shapes of two polygons are similar, this function finds the index offset of vertices for the first polygon so that the vertices best match those of the second polygon with one-to-one correspondence.
 	 *  The number of vertices needs to be the same for the polygons
 	 *  @param poly0 the first polygon
@@ -1624,22 +1620,33 @@ public class PEmbroiderGraphics {
 		// polygons must have same number of vertices!
 		// and rightly oriented!
 
+		// moving on by one vertex changes the total distance by at most the perimeter of poly1.
+		// So after a poor match, the offsets that can't have caught up with the best one are skipped
+		double perimeter = 0;
+		for (int i = 0; i < poly1.size(); i++) {
+			perimeter += poly1.get(i).dist(poly1.get((i+1)%poly1.size()));
+		}
+
+		// find a fairly good match first, so that more can be skipped
 		int md = 0;
-		float ml = Float.POSITIVE_INFINITY;
-			for (int d = 0; d < poly1.size(); d++) {
-				float l = 0;
-				for (int i = 0; i < poly0.size(); i++) {
-
-						PVector p0 = poly0.get(i);
-						PVector p1 = poly1.get((i+d) % poly1.size());
-						l += p0.dist(p1);
-				}
-
-				if (l < ml) {
-					md = d;
-					ml = l;
-				}
+		double ml = Double.POSITIVE_INFINITY;
+		int coarse = Math.max(1, poly1.size()/32);
+		for (int d = 0; d < poly1.size(); d += coarse) {
+			double l = matchDistance(poly0,poly1,d);
+			if (l < ml) {
+				md = d;
+				ml = l;
 			}
+		}
+		int d = 0;
+		while (d < poly1.size()) {
+			double l = matchDistance(poly0,poly1,d);
+			if (l < ml || (l == ml && d < md)) {
+				md = d;
+				ml = l;
+			}
+			d += Math.max(1, (int)Math.min(poly1.size(), (l-ml)/perimeter));
+		}
 
 		return md;
 	}
@@ -2031,7 +2038,6 @@ public class PEmbroiderGraphics {
 					}
 				}
 				pg.endShape();
-				pg.endShape();
 			}
 			
 		}
@@ -2083,10 +2089,11 @@ public class PEmbroiderGraphics {
 		float dd = PApplet.abs(d / cosAng);
 		
 		BBox bb = new BBox(poly);
-		bb.x -= d*2;
-		bb.y -= d*2;
-		bb.w += d*4;
-		bb.h += d*4;
+		float margin = PApplet.max(d*2,dd+d);
+		bb.x -= margin;
+		bb.y -= margin;
+		bb.w += margin*2;
+		bb.h += margin*2;
 		
 		PGraphics pg = app.createGraphics((int)bb.w, (int)bb.h);
 		pg.beginDraw();
@@ -2272,7 +2279,6 @@ public class PEmbroiderGraphics {
 						lastOn = false;
 					}
 				}
-				pg.endShape();
 				pg.endShape();
 			}
 		}
@@ -2935,7 +2941,7 @@ public class PEmbroiderGraphics {
 	 *  @param poly     the polygon
 	 *  @param vf       the vector field
 	 *  @param d        hatch spacing
-	 *  @param len      the length of a step when walking the vector field
+	 *  @param len      not used: the length of each step is that of the field's vector at that point
 	 *  @param maxIter  maximum number of iterations (i.e. seeds to begin walking from). if the shape of polygon is weird, more seeds is needed to reach all the corners
 	 *  @return         the hatching as an array of polys
 	 */
@@ -4310,7 +4316,7 @@ public class PEmbroiderGraphics {
 			if (isStroke && FIRST_STROKE_THEN_FILL) {
 //				_stroke(polyBuff,close);
 				
-				_stroke((ArrayList<ArrayList<PVector>>)deepClone(polyBuff),close);
+				_stroke(copyPolys(polyBuff),close);
 
 //				for (int i = 0; i < polyBuff.size(); i++) {
 //					if (close) {
@@ -4386,7 +4392,7 @@ public class PEmbroiderGraphics {
 				}
 			}
 			if (isStroke && !FIRST_STROKE_THEN_FILL) {
-				_stroke((ArrayList<ArrayList<PVector>>)deepClone(polyBuff),close);
+				_stroke(copyPolys(polyBuff),close);
 			}
 		}
 		currentCullGroup++;
@@ -5649,6 +5655,16 @@ public class PEmbroiderGraphics {
 			popMatrix();
 		}
 
+	}
+	private static ArrayList<ArrayList<PVector>> copyPolys(ArrayList<ArrayList<PVector>> polys) {
+		ArrayList<ArrayList<PVector>> copy = new ArrayList<ArrayList<PVector>>();
+		for (int i = 0; i < polys.size(); i++) {
+			copy.add(new ArrayList<PVector>());
+			for (int j = 0; j < polys.get(i).size(); j++) {
+				copy.get(i).add(polys.get(i).get(j).copy());
+			}
+		}
+		return copy;
 	}
 	 /**
 	  * Deep clone any object

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static processing.embroider.TestApplet.*;
 
 import java.util.ArrayList;
+import java.util.Collections;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -242,5 +243,97 @@ class PEmbroiderGeometryTest {
 		} catch (IllegalArgumentException rejected) {
 			// rejecting the angle is fine
 		}
+	}
+
+	/** 1.3: overlaps are looked up in the raster, so it has to hold the whole of a slanted stroke. */
+	@Test
+	void slantedStrokeFitsInItsRaster() {
+		e.toggleConnectingLines(false);
+		ArrayList<ArrayList<PVector>> strokes = e.strokePolyNormalAng(poly(50, 50, 150, 50), 10, 4, 1.4f, false);
+		ArrayList<PVector> points = new ArrayList<>();
+		strokes.forEach(points::addAll);
+		PEmbroiderGraphics.BBox bounds = e.new BBox(points);
+		int[] raster = appletOf(e).rasters.get(0);
+		assertTrue(bounds.w <= raster[0] && bounds.h <= raster[1],
+				bounds.w + "x" + bounds.h + " strokes in a " + raster[0] + "x" + raster[1] + " raster");
+	}
+
+	// ---- 4.7 point in polygon
+
+	@Test
+	void pointInPolygonIsExact() {
+		ArrayList<PVector> arrow = poly(0, 0, 40, 20, 0, 40, 15, 20);
+		for (float y = -2.5f; y < 45; y++) {
+			for (float x = -2.5f; x < 45; x++) {
+				float slope = Math.abs(y - 20);
+				boolean inside = slope < 20 && x > 15 - slope * 15 / 20 && x < 40 - slope * 40 / 20;
+				assertEquals(inside, e.pointInPolygon(new PVector(x, y), arrow), x + ", " + y);
+			}
+		}
+	}
+
+	/** Otherwise, designs change when an unrelated shape is added. */
+	@Test
+	void pointInPolygonDoesNotUseRandomNumbers() {
+		e.app.randomSeed(5);
+		float expected = e.app.random(1);
+		e.app.randomSeed(5);
+		e.pointInPolygon(new PVector(5, 5), squareAt(0, 0, 10));
+		assertEquals(expected, e.app.random(1));
+	}
+
+	// ---- 4.8 matching the rings of a spiral
+
+	/** A point that counts how often a distance is measured from it. */
+	@SuppressWarnings("serial")
+	private static class MeasuredPoint extends PVector {
+		static int distances = 0;
+
+		MeasuredPoint(PVector p) {
+			super(p.x, p.y);
+		}
+
+		@Override
+		public float dist(PVector other) {
+			distances++;
+			return super.dist(other);
+		}
+	}
+
+	private static float misalignment(ArrayList<PVector> a, ArrayList<PVector> b, int offset) {
+		float sum = 0;
+		for (int i = 0; i < a.size(); i++) {
+			sum += PVector.dist(a.get(i), b.get((i + offset) % b.size()));
+		}
+		return sum;
+	}
+
+	@Test
+	void ringsAreMatchedInTheBestPosition() {
+		int n = 300;
+		ArrayList<PVector> outer = e.resampleN(poly(0, 0, 100, 0, 100, 40, 60, 90, 0, 60), n);
+		for (int shift : new int[] { 0, 1, 77, 150, 299 }) {
+			ArrayList<PVector> inner = e.resampleN(poly(10, 8, 90, 9, 88, 36, 55, 78, 9, 52), n);
+			Collections.rotate(inner, shift);
+			float best = Float.POSITIVE_INFINITY;
+			for (int d = 0; d < n; d++) {
+				best = Math.min(best, misalignment(outer, inner, d));
+			}
+			assertEquals(best, misalignment(outer, inner, e.rotatePolygonToMatch(outer, inner)), 0.01f, "shifted by " + shift);
+		}
+	}
+
+	@Test
+	void matchingRingsDoesNotTryEveryPosition() {
+		int n = 2000;
+		ArrayList<PVector> outer = new ArrayList<>();
+		for (PVector p : e.resampleN(squareAt(0, 0, 100), n)) {
+			outer.add(new MeasuredPoint(p));
+		}
+		ArrayList<PVector> inner = e.resampleN(squareAt(5, 5, 90), n);
+		Collections.rotate(inner, 900);
+		MeasuredPoint.distances = 0;
+		assertEquals(900, e.rotatePolygonToMatch(outer, inner), 2);
+		assertTrue(MeasuredPoint.distances < n * n / 10, MeasuredPoint.distances + " distances measured for " + n + " points");
 	}
 }
