@@ -145,15 +145,16 @@ public class PEmbroiderHatchSatin {
 		if (dst.get(p0) == 1){
 			return t;
 		}
-		ArrayList<Pt> Q = new ArrayList<Pt>();
+		ArrayDeque<Pt> Q = new ArrayDeque<Pt>();
+		dst.set(p0,1);
+		src.set(p0,0);
 		Q.add(new Pt(p0));
 		while (Q.size()>0){
 			if (areaOut != null){
 				areaOut[0]++;
 			}
 
-			Pt n = Q.get(0);
-			Q.remove(0);
+			Pt n = Q.remove();
 			Pt l = new Pt(n.x-1,n.y);
 			Pt r = new Pt(n.x+1,n.y);
 			Pt u = new Pt(n.x,n.y-1);
@@ -760,7 +761,32 @@ public class PEmbroiderHatchSatin {
 					p.get(j).get(k).y = (p.get(j).get(k).y+0.5f)*sy;
 				}
 			}
-			ret.addAll(p);
+			for (int j = 0; j < p.size(); j++) {
+				ret.add(splitLongStitches(p.get(j),n*sx,G.MIN_STITCH_LENGTH));
+			}
+		}
+		return ret;
+	}
+	
+	/** Add points to the moves between rows and branches, which can cross the whole shape
+	 *  @param len        length of the new stitches
+	 *  @param tolerance  how much longer than that a stitch can be before it's split
+	 */
+	private static ArrayList<PVector> splitLongStitches(ArrayList<PVector> poly, float len, float tolerance){
+		ArrayList<PVector> ret = new ArrayList<PVector>();
+		for (int i = 0; i < poly.size(); i++) {
+			if (i > 0) {
+				PVector a = poly.get(i-1);
+				PVector b = poly.get(i);
+				float dist = a.dist(b);
+				if (dist > len+tolerance) {
+					int m = (int)PApplet.ceil(dist/len);
+					for (int k = 1; k < m; k++) {
+						ret.add(PVector.lerp(a,b,(float)k/(float)m));
+					}
+				}
+			}
+			ret.add(poly.get(i));
 		}
 		return ret;
 	}
