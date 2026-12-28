@@ -701,6 +701,9 @@ public class PEmbroiderHatchSatin {
 	}
 
 	static ArrayList<ArrayList<Pt>> satinStitchesMultiple(Im im){
+		return satinStitchesMultiple(G,im);
+	}
+	static ArrayList<ArrayList<Pt>> satinStitchesMultiple(PEmbroiderGraphics G, Im im){
 		ArrayList<ArrayList<Pt>> ret = new ArrayList<ArrayList<Pt>>();
 		Im rest = new Im(im);
 		Pt start = hiPt(rest);
@@ -722,6 +725,9 @@ public class PEmbroiderHatchSatin {
 	}
 
 	public static ArrayList<ArrayList<PVector>> hatchSatinRaster(PImage im, float d, int n){
+		return hatchSatinRaster(G,im,d,n);
+	}
+	static ArrayList<ArrayList<PVector>> hatchSatinRaster(PEmbroiderGraphics G, PImage im, float d, int n){
 		PGraphics pg = G.app.createGraphics((int)PApplet.ceil(im.width/2f), (int)PApplet.ceil(im.height/d));
 		float sx = (float)im.width/(float)pg.width;
 		float sy = (float)im.height/(float)pg.height;
@@ -735,14 +741,14 @@ public class PEmbroiderHatchSatin {
 		bridgeHoles(srcImg);
 //		G.app.image(srcImg.toPImage(),0,0);
 //		srcImg.toPImage().save("/Users/studio/Downloads/hsar.png");
-		ArrayList<ArrayList<Pt>> pts = satinStitchesMultiple(srcImg);
+		ArrayList<ArrayList<Pt>> pts = satinStitchesMultiple(G,srcImg);
 		ArrayList<ArrayList<PVector>> ret = new ArrayList<ArrayList<PVector>>();
 		for (int i = 0; i < pts.size(); i++) {
 			ArrayList<ArrayList<PVector>> p;
 			if (G.SATIN_MODE != PEmbroiderGraphics.BOUSTROPHEDON) {
-				p = resampleSatinStitches(pts.get(i), n);
+				p = resampleSatinStitches(G,pts.get(i), n);
 			}else {
-				p = resampleBoustrophedonStitches(pts.get(i), n);
+				p = resampleBoustrophedonStitches(G,pts.get(i), n);
 			}
 			for (int j = p.size()-1; j >= 0; j--) {
 				if (p.get(j).size()<=2) {
@@ -759,8 +765,11 @@ public class PEmbroiderHatchSatin {
 		return ret;
 	}
 	public static ArrayList<ArrayList<PVector>> hatchSatinAngledRaster(PImage im, float ang, float d, int n){
+		return hatchSatinAngledRaster(G,im,ang,d,n);
+	}
+	static ArrayList<ArrayList<PVector>> hatchSatinAngledRaster(PEmbroiderGraphics G, PImage im, float ang, float d, int n){
 		if (PApplet.abs(ang) == 0.00001f) {
-			hatchSatinRaster(im,d,n);
+			hatchSatinRaster(G,im,d,n);
 		}
 		im.loadPixels();
 		int xmin = 0;
@@ -803,7 +812,7 @@ public class PEmbroiderHatchSatin {
 		
 		float costh = PApplet.cos(-ang);
 		float sinth = PApplet.sin(-ang);
-		ArrayList<ArrayList<PVector>> pts = hatchSatinRaster(pg,d,n);
+		ArrayList<ArrayList<PVector>> pts = hatchSatinRaster(G,pg,d,n);
 		for (int i = 0; i < pts.size(); i++) {
 			for (int j = 0; j < pts.get(i).size(); j++) {
 				float dx = pts.get(i).get(j).x-w/2;
@@ -816,6 +825,9 @@ public class PEmbroiderHatchSatin {
 	}
 	
 	public static ArrayList<ArrayList<PVector>> resampleSatinStitches(ArrayList<Pt> pts, int n){
+		return resampleSatinStitches(G,pts,n);
+	}
+	static ArrayList<ArrayList<PVector>> resampleSatinStitches(PEmbroiderGraphics G, ArrayList<Pt> pts, int n){
 		
 		ArrayList<ArrayList<PVector>> ret = new ArrayList<ArrayList<PVector>>();
 
@@ -860,6 +872,9 @@ public class PEmbroiderHatchSatin {
 	}
 	
 	public static ArrayList<ArrayList<PVector>> resampleBoustrophedonStitches(ArrayList<Pt> pts, int n){
+		return resampleBoustrophedonStitches(G,pts,n);
+	}
+	static ArrayList<ArrayList<PVector>> resampleBoustrophedonStitches(PEmbroiderGraphics G, ArrayList<Pt> pts, int n){
 		
 		ArrayList<ArrayList<PVector>> ret = new ArrayList<ArrayList<PVector>>();
 

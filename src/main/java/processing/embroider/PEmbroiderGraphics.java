@@ -6,7 +6,9 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 
 //import processing.awt.PGraphicsJava2D;
 import processing.core.*;
@@ -2992,7 +2994,7 @@ public class PEmbroiderGraphics {
 		//		pushPolyline(rad,currentFill);
 
 		for (int i = 0; i < n; i++) {
-			float t = n == 1 ? 0.5f : (float)i/(float)(n-1);
+			float t = 0.5f + ((float)i-(float)(n-1)/2f)*d/l; // exactly d apart, and centered
 			float x = x0 * (1-t) + x1 * t;
 			float y = y0 * (1-t) + y1 * t;
 
@@ -3040,7 +3042,7 @@ public class PEmbroiderGraphics {
 		int n = (int)Math.ceil(l/d);
 
 		for (int i = 0; i < n; i++) {
-			float t = n == 1 ? 0.5f : (float)i/(float)(n-1);
+			float t = 0.5f + ((float)i-(float)(n-1)/2f)*d/l; // exactly d apart, and centered
 			float x = x0 * (1-t) + x1 * t;
 			float y = y0 * (1-t) + y1 * t;
 
@@ -3415,7 +3417,7 @@ public class PEmbroiderGraphics {
 		ArrayList<ArrayList<PVector>> crosslines = new ArrayList<ArrayList<PVector>>();
 		
 		for (int i = 0; i < n; i++) {
-			float t = n == 1 ? 0.5f : (float)i/(float)(n-1);
+			float t = 0.5f + ((float)i-(float)(n-1)/2f)*d/l; // exactly d apart, and centered
 			float x = x0 * (1-t) + x1 * t;
 			float y = y0 * (1-t) + y1 * t;
 
@@ -3803,44 +3805,41 @@ public class PEmbroiderGraphics {
 			hatch_angle = calcAxisAngleForParallel(hatch_angle);
 			hatch_angle2 = calcAxisAngleForParallel(hatch_angle2);
 		}
-		boolean didit = false;
-		if (HATCH_MODE == PARALLEL) {
-			polys = hatchParallelRaster(im,hatch_angle,HATCH_SPACING,1);
-			if (!NO_RESAMPLE) {
-				polys = resampleCrossIntersection(polys,hatch_angle,HATCH_SPACING,STITCH_LENGTH/getCurrentScale(hatch_angle+PApplet.HALF_PI), PARALLEL_RESAMPLING_OFFSET_FACTOR, RESAMPLE_NOISE);
-				NO_RESAMPLE = true;
-				didit = true;
-			}
-		}else if (HATCH_MODE == CROSS) {
-			polys = hatchParallelRaster(im,hatch_angle,HATCH_SPACING,1);
-			polys.addAll(hatchParallelRaster(im,hatch_angle2,HATCH_SPACING,1));
+		boolean noResample = NO_RESAMPLE;
+		try {
+			if (HATCH_MODE == PARALLEL) {
+				polys = hatchParallelRaster(im,hatch_angle,HATCH_SPACING,1);
+				if (!NO_RESAMPLE) {
+					polys = resampleCrossIntersection(polys,hatch_angle,HATCH_SPACING,STITCH_LENGTH/getCurrentScale(hatch_angle+PApplet.HALF_PI), PARALLEL_RESAMPLING_OFFSET_FACTOR, RESAMPLE_NOISE);
+					NO_RESAMPLE = true;
+				}
+			}else if (HATCH_MODE == CROSS) {
+				polys = hatchParallelRaster(im,hatch_angle,HATCH_SPACING,1);
+				polys.addAll(hatchParallelRaster(im,hatch_angle2,HATCH_SPACING,1));
 			
-		}else if (HATCH_MODE == CONCENTRIC) {
-			polys = isolines(im,HATCH_SPACING);
-		}else if (HATCH_MODE == SPIRAL) {
-			polys = isolines(im,HATCH_SPACING);
-		}else if (HATCH_MODE == PERLIN) {
-			polys = perlinField(im, HATCH_SPACING, 0.01f*HATCH_SCALE, STITCH_LENGTH, 3, 100, 9999);
-		}else if (HATCH_MODE == VECFIELD) {
-			polys = customField(im,HATCH_VECFIELD,HATCH_SPACING,3,100,9999);
-		}else if (HATCH_MODE == SATIN) {
-			if (!NO_RESAMPLE) {
-				didit = true;
+			}else if (HATCH_MODE == CONCENTRIC) {
+				polys = isolines(im,HATCH_SPACING);
+			}else if (HATCH_MODE == SPIRAL) {
+				polys = isolines(im,HATCH_SPACING);
+			}else if (HATCH_MODE == PERLIN) {
+				polys = perlinField(im, HATCH_SPACING, 0.01f*HATCH_SCALE, STITCH_LENGTH, 3, 100, 9999);
+			}else if (HATCH_MODE == VECFIELD) {
+				polys = customField(im,HATCH_VECFIELD,HATCH_SPACING,3,100,9999);
+			}else if (HATCH_MODE == SATIN) {
 				NO_RESAMPLE = true;
+				polys = PEmbroiderHatchSatin.hatchSatinAngledRaster(this,im,hatch_angle,HATCH_SPACING,PApplet.max(1,(int)PApplet.ceil(STITCH_LENGTH/2)));
+			}else if (HATCH_MODE == DRUNK) {
+				polys = hatchDrunkWalkRaster(im,10,999);
 			}
-			polys = PEmbroiderHatchSatin.hatchSatinAngledRaster(im,hatch_angle,HATCH_SPACING,PApplet.max(1,(int)PApplet.ceil(STITCH_LENGTH/2)));
-		}else if (HATCH_MODE == DRUNK) {
-			polys = hatchDrunkWalkRaster(im,10,999);
-		}
-		for (int i = 0; i < polys.size(); i++) {
-			for (int j = 0; j < polys.get(i).size(); j++) {
-				polys.get(i).get(j).x += x;
-				polys.get(i).get(j).y += y;
+			for (int i = 0; i < polys.size(); i++) {
+				for (int j = 0; j < polys.get(i).size(); j++) {
+					polys.get(i).get(j).x += x;
+					polys.get(i).get(j).y += y;
+				}
+				pushPolyline(polys.get(i),currentFill,1f);
 			}
-			pushPolyline(polys.get(i),currentFill,1f);
-		}
-		if (didit) {
-			NO_RESAMPLE = false;
+		}finally {
+			NO_RESAMPLE = noResample;
 		}
 	}
 	/** 
@@ -4334,30 +4333,29 @@ public class PEmbroiderGraphics {
 					
 					ArrayList<ArrayList<PVector>> polys = hatchParallelComplex(polyBuff,hatch_angle,HATCH_SPACING);
 					
-					boolean didit = false;
-					if (HATCH_MODE == PARALLEL && !NO_RESAMPLE) {
-						polys = resampleCrossIntersection(polys,hatch_angle,HATCH_SPACING,STITCH_LENGTH/getCurrentScale(hatch_angle+PApplet.HALF_PI), PARALLEL_RESAMPLING_OFFSET_FACTOR, RESAMPLE_NOISE);
-						NO_RESAMPLE = true;
-						didit = true;
-					}
-					
-					if (HATCH_MODE == CROSS) {
-						if (EXPERIMENTAL_CROSS_RESAMPLE && !NO_RESAMPLE) {
-							
-							ArrayList<ArrayList<PVector>> polys2 =hatchParallelComplex(polyBuff,hatch_angle2,HATCH_SPACING);
-							polys = resampleCrossIntersection2(polys,polys2,hatch_angle,hatch_angle2,HATCH_SPACING,STITCH_LENGTH/getCurrentScale(hatch_angle+PApplet.HALF_PI), RESAMPLE_NOISE);
-							
+					boolean noResample = NO_RESAMPLE;
+					try {
+						if (HATCH_MODE == PARALLEL && !NO_RESAMPLE) {
+							polys = resampleCrossIntersection(polys,hatch_angle,HATCH_SPACING,STITCH_LENGTH/getCurrentScale(hatch_angle+PApplet.HALF_PI), PARALLEL_RESAMPLING_OFFSET_FACTOR, RESAMPLE_NOISE);
 							NO_RESAMPLE = true;
-							didit = true;
-						}else {
-							polys.addAll(hatchParallelComplex(polyBuff,hatch_angle2,HATCH_SPACING));
 						}
-					}
-					for (int i = 0; i < polys.size(); i++) {
-						pushPolyline(polys.get(i),currentFill,1f);
-					}
-					if (didit) {
-						NO_RESAMPLE = false;
+					
+						if (HATCH_MODE == CROSS) {
+							if (EXPERIMENTAL_CROSS_RESAMPLE && !NO_RESAMPLE) {
+							
+								ArrayList<ArrayList<PVector>> polys2 =hatchParallelComplex(polyBuff,hatch_angle2,HATCH_SPACING);
+								polys = resampleCrossIntersection2(polys,polys2,hatch_angle,hatch_angle2,HATCH_SPACING,STITCH_LENGTH/getCurrentScale(hatch_angle+PApplet.HALF_PI), RESAMPLE_NOISE);
+							
+								NO_RESAMPLE = true;
+							}else {
+								polys.addAll(hatchParallelComplex(polyBuff,hatch_angle2,HATCH_SPACING));
+							}
+						}
+						for (int i = 0; i < polys.size(); i++) {
+							pushPolyline(polys.get(i),currentFill,1f);
+						}
+					}finally {
+						NO_RESAMPLE = noResample;
 					}
 				}else {
 					BBox bb = new BBox(polyBuff,0);
@@ -4413,6 +4411,7 @@ public class PEmbroiderGraphics {
 	 *  if this contour has negative winding and is inside the current polygon or another contour defined between beginShape() and endShape() that is not a hole, this will be a hole 
 	 */
 	public void beginContour() {
+		curveBuff.clear();
 		polyBuff.add(new ArrayList<PVector>());
 	}
 	
@@ -4444,6 +4443,9 @@ public class PEmbroiderGraphics {
 	 *  Restore previous state of transformatino
 	 */
 	public void popMatrix() {
+		if (matStack.size() <= 1) {
+			throw new RuntimeException("popMatrix() needs a matching pushMatrix()");
+		}
 		matStack.remove(matStack.size() - 1);
 	}
 	/** 
@@ -4554,9 +4556,11 @@ public class PEmbroiderGraphics {
 					}
 					
 				}
-				if (n >= nStitches) {
-					break;
-				}
+			}else {
+				n += Math.max(0,polylines.get(i).size()-1);
+			}
+			if (n >= nStitches) {
+				break;
 			}
 		}
 	}
@@ -4589,7 +4593,12 @@ public class PEmbroiderGraphics {
 		if (polylines.size() < 1) {
 			return;
 		}
-		checkOutOfBounds();
+		if (handleOutOfBounds(OUT_OF_BOUNDS_HANDLER) == ABORT) {
+			return;
+		}
+		if (polylines.size() < 1) {
+			return; // everything was cropped
+		}
 		PEmbroiderWriter.write(path, polylines, colors, width, height, NO_CONNECT);
 	}
 
@@ -4897,17 +4906,49 @@ public class PEmbroiderGraphics {
 	}
 	public void shape(PShape sh, int x, int y, int w, int h) {
 		int pad = 10;
+		HashMap<PShape,Boolean> styles = new HashMap<PShape,Boolean>();
+		saveStyles(sh,styles);
 		sh.disableStyle();
 		PGraphics pg = app.createGraphics(w+pad*2, h+pad*2);
 		pg.beginDraw();
 		pg.background(0);
 		pg.fill(255);
 		pg.noStroke();
-		pg.shape(sh,pad,pad,w,h);
+		try {
+			pg.shape(sh,pad,pad,w,h);
+		}finally {
+			restoreStyles(styles);
+		}
 //		pg.filter(PConstants.INVERT);
 		pg.endDraw();
 //		app.image(pg,0,0);
 		image(pg,x-pad,y-pad);
+	}
+	
+	// PShape has no public way to tell if its style is enabled
+	private static java.lang.reflect.Field shapeStyleField() throws ReflectiveOperationException {
+		java.lang.reflect.Field f = PShape.class.getDeclaredField("style");
+		f.setAccessible(true);
+		return f;
+	}
+	private static void saveStyles(PShape sh, HashMap<PShape,Boolean> styles) {
+		try {
+			styles.put(sh,shapeStyleField().getBoolean(sh));
+		}catch (ReflectiveOperationException e) {
+			styles.put(sh,true); // the default
+		}
+		for (int i = 0; i < sh.getChildCount(); i++) {
+			saveStyles(sh.getChild(i),styles);
+		}
+	}
+	private static void restoreStyles(HashMap<PShape,Boolean> styles) {
+		for (Map.Entry<PShape,Boolean> s : styles.entrySet()) {
+			try {
+				shapeStyleField().setBoolean(s.getKey(),s.getValue());
+			}catch (ReflectiveOperationException e) {
+				s.getKey().enableStyle();
+			}
+		}
 	}
 	
 	public void shape(PShape sh, int x, int y) {
@@ -5031,7 +5072,7 @@ public class PEmbroiderGraphics {
 		int n = (int)Math.ceil(l/d);
 		
 		for (int i = 0; i < n; i++) {
-			float t = n == 1 ? 0.5f : (float)i/(float)(n-1);
+			float t = 0.5f + ((float)i-(float)(n-1)/2f)*d/l; // exactly d apart, and centered
 			float x = x0 * (1-t) + x1 * t;
 			float y = y0 * (1-t) + y1 * t;
 
@@ -5510,6 +5551,9 @@ public class PEmbroiderGraphics {
 
 //			PApplet.println(tw,ta,td);
 			pg0.endDraw();
+			if (tw <= 0) {
+				return; // nothing to draw
+			}
 
 			PGraphics pg = app.createGraphics((int) PApplet.ceil(tw), (int) PApplet.ceil(ta + td));
 			pg.beginDraw();
@@ -5566,9 +5610,6 @@ public class PEmbroiderGraphics {
 					continue;
 				}
 				int lastLen = polylines.size();
-				if (TEXT_OPTIMIZE_PER_CHAR) {
-					beginOptimize();
-				}
 				beginShape();
 				for (int j = 0; j < conts.get(i).size(); j++) {
 					vertex(conts.get(i).get(j).x,conts.get(i).get(j).y);
@@ -5596,7 +5637,10 @@ public class PEmbroiderGraphics {
 
 				endShape(PConstants.CLOSE);
 				if (TEXT_OPTIMIZE_PER_CHAR) {
-					endOptimize();
+					// not beginOptimize() and endOptimize(), as the text may be inside such a block
+					if (polylines.size()-lastLen > 2) {
+						optimizeFrom(lastLen,5,999);
+					}
 					if (!NO_CONNECT) {
 						mergePolylinesByColor(lastLen,polylines.size()-1);
 					}
@@ -5666,7 +5710,7 @@ public class PEmbroiderGraphics {
 	 int repeatEndStartIndex = 0;
 	 float repeatEndX = 2;
 	 public void beginRepeatEnd(float x) {
-		 repeatEndX = 2;
+		 repeatEndX = x;
 		 repeatEndStartIndex = polylines.size();
 	 }
 	 
@@ -5676,28 +5720,31 @@ public class PEmbroiderGraphics {
 			 if (polylines.get(i).size() < 2) {
 				 continue;
 			 }
-			 PVector a = polylines.get(i).get(0).copy();
-			 float l = polylines.get(i).get(0).dist(polylines.get(i).get(1));
-			 float t = x/l;
-			 PVector b = polylines.get(i).get(0).copy().mult(1-t).add(polylines.get(i).get(1).copy().mult(t));
-
-//			 a.x += app.random(10);
-//			 b.x += app.random(10);
+			 ArrayList<PVector> poly = polylines.get(i);
+			 ArrayList<PVector> reversed = new ArrayList<PVector>(poly);
+			 Collections.reverse(reversed);
+			 PVector a = poly.get(0).copy();
+			 PVector b = stepFromStart(poly,x);
+			 PVector c = reversed.get(0).copy();
+			 PVector d = stepFromStart(reversed,x);
 			 
-			 polylines.get(i).add(0,b);
-			 polylines.get(i).add(0,a);
-			 
-			 PVector c = polylines.get(i).get(polylines.get(i).size()-1).copy();
-			 float m = polylines.get(i).get(polylines.get(i).size()-1).dist(polylines.get(i).get(polylines.get(i).size()-2));
-			 float s = x/m;
-			 PVector d = polylines.get(i).get(polylines.get(i).size()-1).copy().mult(1-s).add(polylines.get(i).get(polylines.get(i).size()-2).copy().mult(s));
-			 polylines.get(i).add(d);
-			 
-//			 c.x += app.random(10);
-//			 d.x += app.random(10);
-			 polylines.get(i).add(c);
-			 
+			 poly.add(0,b);
+			 poly.add(0,a);
+			 poly.add(d);
+			 poly.add(c);
 		 }
+	 }
+	 
+	 /** The point at distance x from the start of a polyline, but no further than the end of its first segment */
+	 private static PVector stepFromStart(ArrayList<PVector> poly, float x) {
+		 PVector a = poly.get(0);
+		 for (int i = 1; i < poly.size(); i++) {
+			 float l = a.dist(poly.get(i));
+			 if (l > 0) { // the end can be repeated
+				 return PVector.lerp(a,poly.get(i),Math.min(1,x/l));
+			 }
+		 }
+		 return a.copy();
 	 }
 	 
 	 public void beginRawStitches() {
@@ -5732,7 +5779,7 @@ public class PEmbroiderGraphics {
 		PVector p1 = new PVector(PApplet.cos(ang),PApplet.sin(ang));
 		PVector p2 = p0.copy();
 		PVector p3 = p1.copy();
-		for (int j = 0; j < matStack.size(); j++) {
+		for (int j = matStack.size()-1; j >= 0; j--) { // same order as pushPolyline
 			p2 = matStack.get(j).mult(p2, null);
 			p3 = matStack.get(j).mult(p3, null);
 		}
@@ -5992,19 +6039,35 @@ public class PEmbroiderGraphics {
 	public boolean checkOutOfBounds() {
 		return checkOutOfBounds(OUT_OF_BOUNDS_HANDLER);
 	}
+	/** 
+	 *  Look for stitches that are outside of the design, and deal with them
+	 *  @param handler  what to do about them: one of ABORT, CROP, IGNORE and ASK. Add WARN to print them as well
+	 *  @return         whether all stitches were in bounds
+	 */
 	public boolean checkOutOfBounds(int handler) {
+		return handleOutOfBounds(handler) == IN_BOUNDS;
+	}
+	
+	private static final int IN_BOUNDS = 0;
+	
+	private boolean isInBounds(PVector p) {
+		return p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height; // false for NaN
+	}
+	
+	/** Same as checkOutOfBounds(1), but returns what was done: ABORT, CROP, IGNORE, or IN_BOUNDS if there was no need */
+	private int handleOutOfBounds(int handler) {
 		
 		ArrayList<PVector> ps = new ArrayList<PVector>();
 		for (int i = 0; i < polylines.size(); i++) {
 			for (int j = 0; j < polylines.get(i).size(); j++) {
 				PVector p = polylines.get(i).get(j);
-				if (p.x<0 || p.x > width || p.y < 0 || p.y > height) {
+				if (!isInBounds(p)) {
 					ps.add(p.copy());
 				}
 			}
 		}
 		if (ps.size() == 0) {
-			return true;
+			return IN_BOUNDS;
 		}
 
 		if (handler >= WARN) {
@@ -6025,31 +6088,72 @@ public class PEmbroiderGraphics {
 				PApplet.println(logPrefix+"Aborting...");
 			}
 		}
-		if (handler == ABORT) {
-//			throwNPE();
-//			throw new RuntimeException();
-			app.exit();
-		}else if (handler == IGNORE) {
-			return false;
-		}else if (handler == CROP) {
-			for (int i = 0; i < ps.size(); i++) {
-				eraser(ps.get(i).x,ps.get(i).y,1);
-			}
-		}else if (handler == ASK) {
+		if (handler == ASK) {
 			Object[] options = {"Abort", "Crop", "Ignore" };
 			int op = javax.swing.JOptionPane.showOptionDialog(null, "Some stitches are out of bounds! Please select an option:\n(use setOutOfBoundsHandler to silence this popup)", "Out of Bounds Warning",
 					javax.swing.JOptionPane.DEFAULT_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE,
 					null, options, options[0]);
-			if (op == 0) {
-				handler = ABORT;
-			}else if (op == 1) {
+			if (op == 1) {
 				handler = CROP;
 			}else if (op == 2) {
 				handler = IGNORE;
+			}else {
+				handler = ABORT; // also if the popup is closed
 			}
-			checkOutOfBounds(handler);
 		}
-		return false;
+		if (handler == ABORT) {
+			app.exit();
+		}else if (handler == CROP) {
+			cropToBounds();
+		}
+		return handler;
+	}
+	
+	/** Remove stitches that are out of bounds, splitting polylines where they leave the design */
+	private void cropToBounds() {
+		for (int i = polylines.size()-1; i >= 0; i--) {
+			ArrayList<ArrayList<PVector>> runs = new ArrayList<ArrayList<PVector>>();
+			ArrayList<PVector> run = new ArrayList<PVector>();
+			boolean allIn = true;
+			for (PVector p : polylines.get(i)) {
+				if (isInBounds(p)) {
+					run.add(p);
+					continue;
+				}
+				allIn = false;
+				if (run.size() > 1) { // a single point isn't a stitch
+					runs.add(run);
+				}
+				run = new ArrayList<PVector>();
+			}
+			if (allIn) {
+				continue;
+			}
+			if (run.size() > 1) {
+				runs.add(run);
+			}
+			
+			int color = colors.get(i);
+			int group = cullGroups.get(i);
+			polylines.remove(i);
+			colors.remove(i);
+			cullGroups.remove(i);
+			for (int j = 0; j < runs.size(); j++) {
+				polylines.add(i+j,runs.get(j));
+				colors.add(i+j,color);
+				cullGroups.add(i+j,group);
+			}
+			int added = runs.size()-1;
+			if (beginCullIndex > i) {
+				beginCullIndex += added;
+			}
+			if (optBlockIdx0 > i) {
+				optBlockIdx0 += added;
+			}
+			if (repeatEndStartIndex > i) {
+				repeatEndStartIndex += added;
+			}
+		}
 	}
 	 
 	public void beginComposite() {
