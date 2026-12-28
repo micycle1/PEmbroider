@@ -2,6 +2,7 @@ package processing.embroider;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.List;
 import processing.core.*;
 
 public class PEmbroiderHatchSatin {
@@ -195,7 +196,7 @@ public class PEmbroiderHatchSatin {
 	static boolean floodBridgeHoleAt(Im src, Im cache, Im visited, int id, Pt p0){
 
 		ArrayDeque<Pt> Q = new ArrayDeque<Pt>();
-		ArrayList<Pt> P = new ArrayList<Pt>();
+		List<Pt> P = new ArrayList<Pt>();
 		Q.add(new Pt(p0));
 		visited.set(p0,id);
 		Pt leftmost = new Pt(p0);
@@ -270,11 +271,11 @@ public class PEmbroiderHatchSatin {
 		return a;  
 	}
 
-	static ArrayList<Pt> satinStitches(Im prevIm, Im im, Pt p0, int d){
+	static List<Pt> satinStitches(Im prevIm, Im im, Pt p0, int d){
 		//im.toPImage().save(random(1)+".png");
 
-		ArrayList<Pt> pts = new ArrayList<Pt>();
-		ArrayList<Pt> walk = new ArrayList<Pt>();
+		List<Pt> pts = new ArrayList<Pt>();
+		List<Pt> walk = new ArrayList<Pt>();
 		pts.add(new Pt(p0));
 		im.set(p0,-1);
 
@@ -449,11 +450,11 @@ public class PEmbroiderHatchSatin {
 	}
 	
 
-	static ArrayList<Pt> boustrophedonStitches(Im prevIm, Im im, Pt p0, int d){
+	static List<Pt> boustrophedonStitches(Im prevIm, Im im, Pt p0, int d){
 		//im.toPImage().save(random(1)+".png");
 
-		ArrayList<Pt> pts = new ArrayList<Pt>();
-		ArrayList<Pt> walk = new ArrayList<Pt>();
+		List<Pt> pts = new ArrayList<Pt>();
+		List<Pt> walk = new ArrayList<Pt>();
 		pts.add(new Pt(p0));
 		im.set(p0,-1);
 
@@ -701,16 +702,16 @@ public class PEmbroiderHatchSatin {
 		//cache.toPImage().save("?.png");
 	}
 
-	static ArrayList<ArrayList<Pt>> satinStitchesMultiple(Im im){
+	static List<List<Pt>> satinStitchesMultiple(Im im){
 		return satinStitchesMultiple(G,im);
 	}
-	static ArrayList<ArrayList<Pt>> satinStitchesMultiple(PEmbroiderGraphics G, Im im){
-		ArrayList<ArrayList<Pt>> ret = new ArrayList<ArrayList<Pt>>();
+	static List<List<Pt>> satinStitchesMultiple(PEmbroiderGraphics G, Im im){
+		List<List<Pt>> ret = new ArrayList<List<Pt>>();
 		Im rest = new Im(im);
 		Pt start = hiPt(rest);
 		while (start != null){
 			Im src = new Im(rest);
-			ArrayList<Pt> pts;
+			List<Pt> pts;
 			if (G.SATIN_MODE != PEmbroiderGraphics.BOUSTROPHEDON) {
 				pts = satinStitches(rest,src,start,1);
 			}else {
@@ -725,10 +726,10 @@ public class PEmbroiderHatchSatin {
 		return ret;
 	}
 
-	public static ArrayList<ArrayList<PVector>> hatchSatinRaster(PImage im, float d, int n){
+	public static List<List<PVector>> hatchSatinRaster(PImage im, float d, int n){
 		return hatchSatinRaster(G,im,d,n);
 	}
-	static ArrayList<ArrayList<PVector>> hatchSatinRaster(PEmbroiderGraphics G, PImage im, float d, int n){
+	static List<List<PVector>> hatchSatinRaster(PEmbroiderGraphics G, PImage im, float d, int n){
 		PGraphics pg = G.app.createGraphics((int)PApplet.ceil(im.width/2f), (int)PApplet.ceil(im.height/d));
 		float sx = (float)im.width/(float)pg.width;
 		float sy = (float)im.height/(float)pg.height;
@@ -742,10 +743,10 @@ public class PEmbroiderHatchSatin {
 		bridgeHoles(srcImg);
 //		G.app.image(srcImg.toPImage(),0,0);
 //		srcImg.toPImage().save("/Users/studio/Downloads/hsar.png");
-		ArrayList<ArrayList<Pt>> pts = satinStitchesMultiple(G,srcImg);
-		ArrayList<ArrayList<PVector>> ret = new ArrayList<ArrayList<PVector>>();
+		List<List<Pt>> pts = satinStitchesMultiple(G,srcImg);
+		List<List<PVector>> ret = new ArrayList<List<PVector>>();
 		for (int i = 0; i < pts.size(); i++) {
-			ArrayList<ArrayList<PVector>> p;
+			List<List<PVector>> p;
 			if (G.SATIN_MODE != PEmbroiderGraphics.BOUSTROPHEDON) {
 				p = resampleSatinStitches(G,pts.get(i), n);
 			}else {
@@ -772,8 +773,8 @@ public class PEmbroiderHatchSatin {
 	 *  @param len        length of the new stitches
 	 *  @param tolerance  how much longer than that a stitch can be before it's split
 	 */
-	private static ArrayList<PVector> splitLongStitches(ArrayList<PVector> poly, float len, float tolerance){
-		ArrayList<PVector> ret = new ArrayList<PVector>();
+	private static List<PVector> splitLongStitches(List<PVector> poly, float len, float tolerance){
+		List<PVector> ret = new ArrayList<PVector>();
 		for (int i = 0; i < poly.size(); i++) {
 			if (i > 0) {
 				PVector a = poly.get(i-1);
@@ -790,10 +791,10 @@ public class PEmbroiderHatchSatin {
 		}
 		return ret;
 	}
-	public static ArrayList<ArrayList<PVector>> hatchSatinAngledRaster(PImage im, float ang, float d, int n){
+	public static List<List<PVector>> hatchSatinAngledRaster(PImage im, float ang, float d, int n){
 		return hatchSatinAngledRaster(G,im,ang,d,n);
 	}
-	static ArrayList<ArrayList<PVector>> hatchSatinAngledRaster(PEmbroiderGraphics G, PImage im, float ang, float d, int n){
+	static List<List<PVector>> hatchSatinAngledRaster(PEmbroiderGraphics G, PImage im, float ang, float d, int n){
 		if (PApplet.abs(ang) < 0.00001f) {
 			return hatchSatinRaster(G,im,d,n);
 		}
@@ -813,7 +814,7 @@ public class PEmbroiderHatchSatin {
 			}
 		}
 		if (xmax <= xmin) {
-			return new ArrayList<ArrayList<PVector>>(); // nothing to hatch
+			return new ArrayList<List<PVector>>(); // nothing to hatch
 		}
 		int rw = xmax-xmin;
 		int rh = ymax-ymin;
@@ -841,7 +842,7 @@ public class PEmbroiderHatchSatin {
 		
 		float costh = PApplet.cos(-ang);
 		float sinth = PApplet.sin(-ang);
-		ArrayList<ArrayList<PVector>> pts = hatchSatinRaster(G,pg,d,n);
+		List<List<PVector>> pts = hatchSatinRaster(G,pg,d,n);
 		for (int i = 0; i < pts.size(); i++) {
 			for (int j = 0; j < pts.get(i).size(); j++) {
 				float dx = pts.get(i).get(j).x-w/2f;
@@ -853,12 +854,12 @@ public class PEmbroiderHatchSatin {
 		return pts;
 	}
 	
-	public static ArrayList<ArrayList<PVector>> resampleSatinStitches(ArrayList<Pt> pts, int n){
+	public static List<List<PVector>> resampleSatinStitches(List<Pt> pts, int n){
 		return resampleSatinStitches(G,pts,n);
 	}
-	static ArrayList<ArrayList<PVector>> resampleSatinStitches(PEmbroiderGraphics G, ArrayList<Pt> pts, int n){
+	static List<List<PVector>> resampleSatinStitches(PEmbroiderGraphics G, List<Pt> pts, int n){
 		
-		ArrayList<ArrayList<PVector>> ret = new ArrayList<ArrayList<PVector>>();
+		List<List<PVector>> ret = new ArrayList<List<PVector>>();
 
 		for (int i = 0; i < pts.size(); i++) {
 			if (i == 0) {
@@ -900,12 +901,12 @@ public class PEmbroiderHatchSatin {
 		return ret;
 	}
 	
-	public static ArrayList<ArrayList<PVector>> resampleBoustrophedonStitches(ArrayList<Pt> pts, int n){
+	public static List<List<PVector>> resampleBoustrophedonStitches(List<Pt> pts, int n){
 		return resampleBoustrophedonStitches(G,pts,n);
 	}
-	static ArrayList<ArrayList<PVector>> resampleBoustrophedonStitches(PEmbroiderGraphics G, ArrayList<Pt> pts, int n){
+	static List<List<PVector>> resampleBoustrophedonStitches(PEmbroiderGraphics G, List<Pt> pts, int n){
 		
-		ArrayList<ArrayList<PVector>> ret = new ArrayList<ArrayList<PVector>>();
+		List<List<PVector>> ret = new ArrayList<List<PVector>>();
 
 		for (int i = 0; i < pts.size(); i++) {
 			if (i == 0) {

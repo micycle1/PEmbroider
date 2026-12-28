@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static processing.embroider.TestApplet.list;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -23,8 +24,8 @@ class PEmbroiderTraceTest {
 			".#######.",
 			"........." };
 
-	private final ArrayList<Boolean> holes = new ArrayList<>();
-	private final ArrayList<Integer> parents = new ArrayList<>();
+	private final List<Boolean> holes = new ArrayList<>();
+	private final List<Integer> parents = new ArrayList<>();
 
 	private static int[] pixels(String... rows) {
 		return String.join("", rows).chars().map(c -> c == '#' ? 1 : 0).toArray();

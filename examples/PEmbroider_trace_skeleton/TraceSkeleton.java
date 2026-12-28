@@ -87,7 +87,7 @@ public class TraceSkeleton{
    *             LSB = is matching the right (not left) end of the fragment from second chunk
    * @return     matching successful?             
    */
-  static boolean mergeImpl(ArrayList<ArrayList<int[]>> c0, ArrayList<ArrayList<int[]>> c1, int i, int sx, boolean isv, int mode){
+  static boolean mergeImpl(List<List<int[]>> c0, List<List<int[]>> c1, int i, int sx, boolean isv, int mode){
 
     boolean B0 = (mode >> 1 & 1)>0; // match c0 left
     boolean B1 = (mode >> 0 & 1)>0; // match c1 left
@@ -143,7 +143,7 @@ public class TraceSkeleton{
    * @param sx   (x or y) coordinate of the seam
    * @param dr   merge direction, HORIZONTAL or VERTICAL?
    */
-  static void mergeFrags(ArrayList<ArrayList<int[]>> c0, ArrayList<ArrayList<int[]>> c1, int sx, int dr){
+  static void mergeFrags(List<List<int[]>> c0, List<List<int[]>> c1, int sx, int dr){
     for (int i = c1.size()-1; i>=0; i--){
       if (dr == HORIZONTAL){
         if (mergeImpl(c0,c1,i,sx,false,1))continue;
@@ -174,8 +174,8 @@ public class TraceSkeleton{
    * @param h    height of chunk
    * @return     the polyline fragments
    */
-  public static ArrayList<ArrayList<int[]>> chunkToFrags(boolean[] im, int W, int H, int x, int y, int w, int h){
-    ArrayList<ArrayList<int[]>> frags = new ArrayList<ArrayList<int[]>>();
+  public static List<List<int[]>> chunkToFrags(boolean[] im, int W, int H, int x, int y, int w, int h){
+    List<List<int[]>> frags = new ArrayList<List<int[]>>();
     boolean on = false; // to deal with strokes thicker than 1px
     int li=-1, lj=-1;
     
@@ -194,7 +194,7 @@ public class TraceSkeleton{
       if (im[i*W+j]){ // found an outgoing pixel
         if (!on){     // left side of stroke
           on = true;
-          ArrayList<int[]> f = new ArrayList<int[]>();
+          List<int[]> f = new ArrayList<int[]>();
           f.add(new int[]{j,i});
           f.add(new int[]{x+w/2,y+h/2});
           frags.add(f);
@@ -210,7 +210,7 @@ public class TraceSkeleton{
       lj = j;
     }
     if (frags.size() == 2){ // probably just a line, connect them
-      ArrayList<int[]> f = new ArrayList<int[]>();
+      List<int[]> f = new ArrayList<int[]>();
       f.add(frags.get(0).get(0));
       f.add(frags.get(1).get(0));
       frags.remove(0);
@@ -255,7 +255,7 @@ public class TraceSkeleton{
    * @param csize chunk size
    * @return      an array of polylines
    */
-  public static ArrayList<ArrayList<int[]>> traceSkeleton(boolean[] im, int W, int H, int csize){
+  public static List<List<int[]>> traceSkeleton(boolean[] im, int W, int H, int csize){
     return traceSkeleton(im,W,H,0,0,W,H,csize,W*H,null);
   }
   
@@ -278,9 +278,9 @@ public class TraceSkeleton{
    * @param rects   if not null, will be populated with chunk bounding boxes (e.g. for visualization)
    * @return        an array of polylines
   */
-  public static ArrayList<ArrayList<int[]>> traceSkeleton(boolean[] im, int W, int H, int x, int y, int w, int h, int csize, int maxIter, ArrayList<int[]> rects){
+  public static List<List<int[]>> traceSkeleton(boolean[] im, int W, int H, int x, int y, int w, int h, int csize, int maxIter, List<int[]> rects){
     
-    ArrayList<ArrayList<int[]>> frags = new ArrayList<ArrayList<int[]>>();
+    List<List<int[]>> frags = new ArrayList<List<int[]>>();
     
     if (maxIter == 0){ // gameover
       return frags;
@@ -336,7 +336,7 @@ public class TraceSkeleton{
       }
     }
 
-    ArrayList<ArrayList<int[]>> nf = new ArrayList<ArrayList<int[]>>(); // new fragments
+    List<List<int[]>> nf = new ArrayList<List<int[]>>(); // new fragments
     if (h > csize && mi != -1){ // split top and bottom
       int[] L = new int[]{x,y,w,mi-y};    // new chunk bounding boxes
       int[] R = new int[]{x,mi,w,y+h-mi};
@@ -375,7 +375,7 @@ public class TraceSkeleton{
    * @param csize   chunk size
    * @return        an array of polylines
   */
-  public ArrayList<ArrayList<int[]>> trace(boolean[] im, int W, int H, int csize){
+  public List<List<int[]>> trace(boolean[] im, int W, int H, int csize){
     thinningZS(im,W,H);
     return traceSkeleton(im,W,H,csize);
   }

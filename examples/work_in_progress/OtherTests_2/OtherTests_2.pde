@@ -1,3 +1,4 @@
+import java.util.List;
 import processing.embroider.*;
 PEmbroiderGraphics E;
 
@@ -76,7 +77,7 @@ void other() {
   //E.visualize();
   //E.endDraw();
 
-  //ArrayList<PVector> poly = new ArrayList<PVector>();
+  //List<PVector> poly = new ArrayList<PVector>();
   //poly.add(new PVector(100,200));
   //poly.add(new PVector(150,100));
   //poly.add(new PVector(120,50));
@@ -85,7 +86,7 @@ void other() {
   //poly.add(new PVector(180,120));
   //poly.add(new PVector(180,180));
 
-  //ArrayList<PVector> poly2 = E.resampleN(poly,100);
+  //List<PVector> poly2 = E.resampleN(poly,100);
   //E.pushPolyline(poly,color(0));
   ////E.pushPolyline(poly2,color(0));
 
@@ -128,7 +129,7 @@ void other() {
   //E.rect(140,10,100,100);
   //PImage im = loadImage("/Users/studio/Downloads/matisse_inv.png");
 
-  //ArrayList<ArrayList<PVector>> p = E.hatchDrunkWalkRaster(im,10,9999);
+  //List<List<PVector>> p = E.hatchDrunkWalkRaster(im,10,9999);
   //for (int i = 0; i < p.size(); i++){
   //  E.pushPolyline(p.get(i),0,0);
   //}
@@ -187,7 +188,7 @@ void test_field() {
 }
 
 void test_tsp() {
-  ArrayList<ArrayList<PVector>> polylines = new ArrayList<ArrayList<PVector>>();
+  List<List<PVector>> polylines = new ArrayList<List<PVector>>();
   for (int i = 0; i < 500; i++) {
     polylines.add(new ArrayList<PVector>());
     polylines.get(polylines.size()-1).add(new PVector(random(width), random(height)));
@@ -201,7 +202,7 @@ void test_tsp() {
     line(polylines.get(i).get(0).x, polylines.get(i).get(0).y, 
       polylines.get(i).get(1).x, polylines.get(i).get(1).y);
   }
-  ArrayList<ArrayList<PVector>> polylines2 = PEmbroiderTSP.solve(polylines);
+  List<List<PVector>> polylines2 = PEmbroiderTSP.solve(polylines);
   println(polylines2.size());
   for (int i = 0; i < polylines2.size(); i++) {
     stroke(0, 255, 0);
@@ -248,7 +249,7 @@ void test_iso() {
   pg.endDraw();
 
   noFill();
-  ArrayList<ArrayList<ArrayList<PVector>>> isolines = PEmbroiderTrace.findIsolines(pg, -1, 5f);
+  List<List<List<PVector>>> isolines = PEmbroiderTrace.findIsolines(pg, -1, 5f);
   for (int i = 0; i < isolines.size(); i++) {
     for (int j = 0; j < isolines.get(i).size(); j++) {
       beginShape();

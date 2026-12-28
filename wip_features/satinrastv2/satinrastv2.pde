@@ -1,3 +1,4 @@
+import java.util.List;
 float shapeCoordsData[][] = {
   {579, 51}, {712, 59}, {716, 182}, {744, 300}, {748, 345}, 
   {749, 389}, {732, 470}, {716, 510}, {692, 551}, {648, 618}, 
@@ -9,7 +10,7 @@ float shapeCoordsData[][] = {
   
 //float shapeCoordsData[][] = {{119,490},{410,616},{410,616},{536,445},{721,447},{537,354},{473,207},{369,202},{413,383},{425,255},{466,263},{514,393},{406,436},{338,194},{441,135},{297,179}};
 
-ArrayList<Pt> stitches;
+List<Pt> stitches;
 float reso = 0.125;
 Im srcImg;
 Im cpyImg;
@@ -154,7 +155,7 @@ boolean floodfillQ(Im prev, Im src, Im dst, Pt p0, int[] areaOut){
   if (dst.get(p0) == 1){
     return t;
   }
-  ArrayList<Pt> Q = new ArrayList<Pt>();
+  List<Pt> Q = new ArrayList<Pt>();
   Q.add(new Pt(p0));
   while (Q.size()>0){
     if (areaOut != null){
@@ -202,8 +203,8 @@ boolean floodfillQ(Im prev, Im src, Im dst, Pt p0, int[] areaOut){
 boolean floodBridgeHoleAt(Im src, Im cache, Pt p0){
   
   Im dst = new Im(src.w,src.h);
-  ArrayList<Pt> Q = new ArrayList<Pt>();
-  ArrayList<Pt> P = new ArrayList<Pt>();
+  List<Pt> Q = new ArrayList<Pt>();
+  List<Pt> P = new ArrayList<Pt>();
   Q.add(new Pt(p0));
   dst.set(p0,1);
   Pt leftmost = new Pt(p0);
@@ -280,11 +281,11 @@ int findArea(Im im){
 }
 
 
-ArrayList<Pt> satinStitches(Im prevIm, Im im, Pt p0, int d){
+List<Pt> satinStitches(Im prevIm, Im im, Pt p0, int d){
   //im.toPImage().save(random(1)+".png");
   
-  ArrayList<Pt> pts = new ArrayList<Pt>();
-  ArrayList<Pt> walk = new ArrayList<Pt>();
+  List<Pt> pts = new ArrayList<Pt>();
+  List<Pt> walk = new ArrayList<Pt>();
   pts.add(new Pt(p0));
   im.set(p0,-1);
   
@@ -566,10 +567,10 @@ void makeRaster(){
  
  
  
-ArrayList<Pt> satinStitchesMultiple(Im im){
+List<Pt> satinStitchesMultiple(Im im){
   Im cpy = new Im(im);
   Im src = new Im(im);
-  ArrayList<Pt> pts = satinStitches(cpy,src,hiPt(im),1);
+  List<Pt> pts = satinStitches(cpy,src,hiPt(im),1);
   for (int i = 0; i < pts.size(); i++){
     cpy.set(pts.get(i),0);
   }

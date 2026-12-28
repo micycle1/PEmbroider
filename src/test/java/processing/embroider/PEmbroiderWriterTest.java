@@ -12,6 +12,7 @@ import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -56,14 +57,14 @@ class PEmbroiderWriterTest {
 		PEmbroiderWriter.PES.VERSION = 1;
 	}
 
-	private static Path write(String name, ArrayList<ArrayList<PVector>> paths, ArrayList<Integer> colors, boolean noConnect)
+	private static Path write(String name, List<List<PVector>> paths, List<Integer> colors, boolean noConnect)
 			throws IOException {
 		Path file = output(name);
 		PEmbroiderWriter.write(file.toString(), paths, colors, SIZE, SIZE, noConnect);
 		return file;
 	}
 
-	private static byte[] export(String name, ArrayList<PVector> path) throws IOException {
+	private static byte[] export(String name, List<PVector> path) throws IOException {
 		return Files.readAllBytes(write(name, list(path), list(BLACK), false));
 	}
 
@@ -337,8 +338,8 @@ class PEmbroiderWriterTest {
 	}
 
 	private static long allocatedByExport(String extension, int stitches) {
-		ArrayList<PVector> path = new ArrayList<>();
-		ArrayList<Integer> colors = new ArrayList<>();
+		List<PVector> path = new ArrayList<>();
+		List<Integer> colors = new ArrayList<>();
 		for (int i = 0; i < stitches; i++) {
 			path.add(new PVector(i % 100, i % 90));
 			colors.add(BLACK);
@@ -407,7 +408,7 @@ class PEmbroiderWriterTest {
 	@Test
 	void failedExportLeavesNoStateBehind() {
 		PEmbroiderWriter.TRANSFORM = null;
-		ArrayList<Integer> missingColors = new ArrayList<>();
+		List<Integer> missingColors = new ArrayList<>();
 		assertThrows(RuntimeException.class,
 				() -> PEmbroiderWriter.write("design.dst", list(poly(10, 10, 20, 20)), missingColors, SIZE, SIZE));
 		assertNull(PEmbroiderWriter.TRANSFORM);

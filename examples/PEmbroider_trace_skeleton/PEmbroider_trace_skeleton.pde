@@ -1,3 +1,4 @@
+import java.util.List;
 // Test program for the PEmbroider library for Processing:
 // Trace the "skeleton" (medial axis) from a scan of a line  
 // drawing, using Lingdong Huang's "TraceSkeleton.java" code
@@ -26,7 +27,7 @@ void setup() {
   }
   
   // Trace the skeletons in the pixels.
-  ArrayList<ArrayList<int[]>>  c;
+  List<List<int[]>>  c;
   TraceSkeleton.thinningZS(im, W, H);
   c = TraceSkeleton.traceSkeleton(im, W, H, 0, 0, W, H, 10, 999, null);
 

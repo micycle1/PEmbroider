@@ -7,6 +7,7 @@ import java.awt.Font;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -199,7 +200,7 @@ class PEmbroiderGraphicsTest {
 		e.line(-50, 10, -20, 10);
 		e.line(10, 10, 20, 10);
 		e.checkOutOfBounds(PEmbroiderGraphics.CROP);
-		assertTrue(e.polylines.stream().noneMatch(ArrayList::isEmpty), "cropped to " + e.polylines);
+		assertTrue(e.polylines.stream().noneMatch(List::isEmpty), "cropped to " + e.polylines);
 	}
 
 	// ---- 2.9 transforms
@@ -211,7 +212,7 @@ class PEmbroiderGraphicsTest {
 		e.pushMatrix();
 		e.rotate(PConstants.HALF_PI);
 		e.line(0, 0, 1, 0);
-		ArrayList<PVector> drawn = e.polylines.get(0);
+		List<PVector> drawn = e.polylines.get(0);
 		assertEquals(drawn.get(0).dist(drawn.get(1)), e.getCurrentScale(0), 0.001f);
 	}
 
@@ -229,7 +230,7 @@ class PEmbroiderGraphicsTest {
 
 	@Test
 	void erasingManyStitchesDoesNotOverflowTheStack() {
-		ArrayList<PVector> dense = new ArrayList<>();
+		List<PVector> dense = new ArrayList<>();
 		for (int i = 0; i < 50_000; i++) {
 			dense.add(new PVector(50, 50));
 		}
@@ -379,7 +380,7 @@ class PEmbroiderGraphicsTest {
 		boolean[] failed = { false };
 		PEmbroiderGraphics failing = new PEmbroiderGraphics(new TestApplet(), 200, 200) {
 			@Override
-			public void pushPolyline(ArrayList<PVector> poly, int color, float offset) {
+			public void pushPolyline(List<PVector> poly, int color, float offset) {
 				failed[0] = true;
 				throw new IllegalStateException("simulated failure");
 			}

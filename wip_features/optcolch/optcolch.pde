@@ -122,7 +122,7 @@ void drawSolution(Solution sol){
 
 Solution standard;
 int numTested = 0;
-ArrayList<Solution> solutions;
+List<Solution> solutions;
 
 void setup(){
   size(1500,900);

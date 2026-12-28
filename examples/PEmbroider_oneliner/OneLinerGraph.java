@@ -7,7 +7,7 @@ public class OneLinerGraph{
   public class Node{
     public int x;
     public int y;
-    public ArrayList<Edge> edges;
+    public List<Edge> edges;
     public boolean visited;
   }
   public class Edge{
@@ -20,11 +20,11 @@ public class OneLinerGraph{
     public boolean reversed;
     public Edge edge;
   }
-  public ArrayList<Node> nodes;
-  public ArrayList<Edge> edges;
-  public ArrayList<ArrayList<int[]>> polylines;
+  public List<Node> nodes;
+  public List<Edge> edges;
+  public List<List<int[]>> polylines;
   
-  public OneLinerGraph (ArrayList<ArrayList<int[]>> _polylines){
+  public OneLinerGraph (List<List<int[]>> _polylines){
     if (nodes != null){
       nodes.clear();
     }else{
@@ -74,8 +74,8 @@ public class OneLinerGraph{
     return n;
   }
   
-  ArrayList<EdgeVisit> visitNode(Node node){
-    ArrayList<EdgeVisit> path = new ArrayList<EdgeVisit>();
+  List<EdgeVisit> visitNode(Node node){
+    List<EdgeVisit> path = new ArrayList<EdgeVisit>();
     if (node.visited){
       return path;
     }
@@ -103,8 +103,8 @@ public class OneLinerGraph{
     return path;
   }
   
-  public ArrayList<int[]> solve(){
-    ArrayList<int[]> path = new ArrayList<int[]>();
+  public List<int[]> solve(){
+    List<int[]> path = new ArrayList<int[]>();
     Integer start = null;
     for (int i = 0; i < nodes.size(); i++){
       if (!nodes.get(i).visited){
@@ -115,10 +115,10 @@ public class OneLinerGraph{
     if (start == null){
       return null;
     }
-    ArrayList<EdgeVisit> visits = visitNode(nodes.get(start));
+    List<EdgeVisit> visits = visitNode(nodes.get(start));
     for (int i = 0; i < visits.size(); i++){
       EdgeVisit ev = visits.get(i);
-      ArrayList<int[]> p = polylines.get(ev.edge.pid);
+      List<int[]> p = polylines.get(ev.edge.pid);
       if (ev.reversed){
         Collections.reverse(p);
         path.addAll(p);
@@ -131,9 +131,9 @@ public class OneLinerGraph{
   }
   
   
-  public ArrayList<ArrayList<int[]>> multiSolve(){
-    ArrayList<ArrayList<int[]>> paths = new ArrayList<ArrayList<int[]>>();
-    ArrayList<int[]> sol;
+  public List<List<int[]>> multiSolve(){
+    List<List<int[]>> paths = new ArrayList<List<int[]>>();
+    List<int[]> sol;
     while (true){
       sol = solve();
       if (sol == null){

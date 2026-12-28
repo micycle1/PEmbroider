@@ -594,7 +594,7 @@ Sets how the SATIN hatching mode operates.
 -----------------
 
 
-### `PVector centerpoint(ArrayList< PVector > poly)`
+### `PVector centerpoint(List< PVector > poly)`
 ```
 Averages a bunch of points
 ```
@@ -610,7 +610,7 @@ Averages a bunch of points
 -----------------
 
 
-### `PVector centerpoint(ArrayList< ArrayList< PVector >> poly, int whatever)`
+### `PVector centerpoint(List< List< PVector >> poly, int whatever)`
 ```
 Averages a bunch of bunches of points
 ```
@@ -627,7 +627,7 @@ Averages a bunch of bunches of points
 -----------------
 
 
-### `ArrayList<PVector> segmentIntersectPolygon(PVector p0, PVector p1, ArrayList< PVector > poly)`
+### `List<PVector> segmentIntersectPolygon(PVector p0, PVector p1, List< PVector > poly)`
 ```
 Find intersection between a segment and a polygon. Intersections returned are sorted from one endpoint of the segment to the other endpoint
 ```
@@ -645,7 +645,7 @@ Find intersection between a segment and a polygon. Intersections returned are so
 -----------------
 
 
-### `ArrayList<PVector> segmentIntersectPolygons(PVector p0, PVector p1, ArrayList< ArrayList< PVector >> polys)`
+### `List<PVector> segmentIntersectPolygons(PVector p0, PVector p1, List< List< PVector >> polys)`
 ```
 Find intersection between a segment and several polygons. Intersections returned are sorted from one endpoint of the segment to the other endpoint
 ```
@@ -663,7 +663,7 @@ Find intersection between a segment and several polygons. Intersections returned
 -----------------
 
 
-### `boolean pointInPolygon(PVector p, ArrayList< PVector > poly, int trials)`
+### `boolean pointInPolygon(PVector p, List< PVector > poly, int trials)`
 ```
 Check if a point is inside a polygon.
 ```
@@ -681,7 +681,7 @@ Check if a point is inside a polygon.
 -----------------
 
 
-### `boolean pointInPolygon(PVector p, ArrayList< PVector > poly)`
+### `boolean pointInPolygon(PVector p, List< PVector > poly)`
 ```
 Check if a point is inside a polygon. Dumbed down version of pointinPolygon(3) where I pick the number of trials for you
 ```
@@ -698,7 +698,7 @@ Check if a point is inside a polygon. Dumbed down version of pointinPolygon(3) w
 -----------------
 
 
-### `PVector randomPointInPolygon(ArrayList< PVector > poly, int trials)`
+### `PVector randomPointInPolygon(List< PVector > poly, int trials)`
 ```
 Generate a random point that is inside a polygon
 ```
@@ -715,7 +715,7 @@ Generate a random point that is inside a polygon
 -----------------
 
 
-### `PVector randomPointInPolygon(ArrayList< PVector > poly)`
+### `PVector randomPointInPolygon(List< PVector > poly)`
 ```
 Generate a random point that is inside a polygon Dumbed down version of randomPointInPolygon(2) where I pick the number of trials for you
 ```
@@ -731,7 +731,7 @@ Generate a random point that is inside a polygon Dumbed down version of randomPo
 -----------------
 
 
-### `void pushPolyline(ArrayList< PVector > poly, int color, float resampleRandomizeOffset)`
+### `void pushPolyline(List< PVector > poly, int color, float resampleRandomizeOffset)`
 ```
 Add a polyline to the global array of all polylines drawn Applying transformation matrices and resampling All shape drawing routines go through this function for finalization
 ```
@@ -747,7 +747,7 @@ Add a polyline to the global array of all polylines drawn Applying transformatio
 -----------------
 
 
-### `void pushPolyline(ArrayList< PVector > poly, int color)`
+### `void pushPolyline(List< PVector > poly, int color)`
 ```
 Simplified version for pushPolyline(3) where resampleRandomizeOffset is set to false 
 ```
@@ -762,7 +762,7 @@ Simplified version for pushPolyline(3) where resampleRandomizeOffset is set to f
 -----------------
 
 
-### `ArrayList<PVector> offsetPolyline(ArrayList< PVector > poly, float d)`
+### `List<PVector> offsetPolyline(List< PVector > poly, float d)`
 ```
 offset a polyline by certain amount (for outlining strokes, naive implementation) 
 ```
@@ -777,7 +777,7 @@ offset a polyline by certain amount (for outlining strokes, naive implementation
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > selfIntersectPolygon(ArrayList< PVector > poly)`
+### `List<List<PVector> > selfIntersectPolygon(List< PVector > poly)`
 ```
 Turn a self-intersecting polygon to a list of non-self-intersecting polygons 
 ```
@@ -791,7 +791,7 @@ Turn a self-intersecting polygon to a list of non-self-intersecting polygons
 -----------------
 
 
-### `boolean polygonOrientation(ArrayList< PVector > poly)`
+### `boolean polygonOrientation(List< PVector > poly)`
 ```
 Check the winding orientation of polygon, clockwise or anti-clockwise 
 ```
@@ -825,7 +825,7 @@ Calculate distance between point and line
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > insetPolygon(ArrayList< PVector > poly, float d)`
+### `List<List<PVector> > insetPolygon(List< PVector > poly, float d)`
 ```
 Inset a polygon (making it slightly smaller fitting in the original polygon) Inverse of offsetPolygon, alias for offsetPolygon(poly, -d); 
 ```
@@ -842,7 +842,7 @@ Inset a polygon (making it slightly smaller fitting in the original polygon) Inv
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > offsetPolygon(ArrayList< PVector > poly, float d)`
+### `List<List<PVector> > offsetPolygon(List< PVector > poly, float d)`
 ```
 Offset a polygon (making it slightly smaller fitting in the original polygon, or slightly bigger wrapping the original polygon) 
 ```
@@ -859,7 +859,7 @@ Offset a polygon (making it slightly smaller fitting in the original polygon, or
 -----------------
 
 
-### `int rotatePolygonToMatch(ArrayList< PVector > poly0, ArrayList< PVector > poly1)`
+### `int rotatePolygonToMatch(List< PVector > poly0, List< PVector > poly1)`
 ```
 When the general shapes of two polygons are similar, this function finds the index offset of vertices for the first polygon so that the vertices best match those of the second polygon with one-to-one correspondence. The number of vertices needs to be the same for the polygons 
 ```
@@ -876,7 +876,7 @@ When the general shapes of two polygons are similar, this function finds the ind
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > strokePolygonTangent(ArrayList< PVector > poly, int n, float d)`
+### `List<List<PVector> > strokePolygonTangent(List< PVector > poly, int n, float d)`
 ```
 Draw stroke (outline) for a polygon using the TANGENT style (using vector math) 
 ```
@@ -894,7 +894,7 @@ Draw stroke (outline) for a polygon using the TANGENT style (using vector math)
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > strokePolyTangentRaster(ArrayList< ArrayList< PVector >> polys, int n, float d, int cap, int join, boolean close)`
+### `List<List<PVector> > strokePolyTangentRaster(List< List< PVector >> polys, int n, float d, int cap, int join, boolean close)`
 ```
 Draw stroke (outline) for (a) poly(gon/line)(s) using the TANGENT style (using raster algorithms) 
 ```
@@ -915,7 +915,7 @@ Draw stroke (outline) for (a) poly(gon/line)(s) using the TANGENT style (using r
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > strokePolyNormal(ArrayList< PVector > poly, float d, float s, boolean close)`
+### `List<List<PVector> > strokePolyNormal(List< PVector > poly, float d, float s, boolean close)`
 ```
 Draw stroke (outline) for a poly(gon/line) using the PERPENDICULAR (a.k.a normal, as in "normal map", not "normal person") style (using vector math) 
 ```
@@ -934,7 +934,7 @@ Draw stroke (outline) for a poly(gon/line) using the PERPENDICULAR (a.k.a normal
 -----------------
 
 
-### `void _stroke(ArrayList< ArrayList< PVector >> polys, boolean close)`
+### `void _stroke(List< List< PVector >> polys, boolean close)`
 ```
 draws stroke (outline) for (a) poly(gon/line)(s) using current global settings by the user. returns nothing, because it draws to the design directly. 
 ```
@@ -949,7 +949,7 @@ draws stroke (outline) for (a) poly(gon/line)(s) using current global settings b
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchInset(ArrayList< PVector > poly, float d, int maxIter)`
+### `List<List<PVector> > hatchInset(List< PVector > poly, float d, int maxIter)`
 ```
 hatch a polygon with CONCENTRIC (a.k.a inset) mode (using vector math). a simplified version of hatchInset(4) where orientation of polygon is always checked 
 ```
@@ -967,7 +967,7 @@ hatch a polygon with CONCENTRIC (a.k.a inset) mode (using vector math). a simpli
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchInset(ArrayList< PVector > poly, float d, int maxIter, boolean checkOrientation)`
+### `List<List<PVector> > hatchInset(List< PVector > poly, float d, int maxIter, boolean checkOrientation)`
 ```
 hatch a polygon with CONCENTRIC (a.k.a inset) mode (using vector math). 
 ```
@@ -986,7 +986,7 @@ hatch a polygon with CONCENTRIC (a.k.a inset) mode (using vector math).
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchSpiral(ArrayList< PVector > poly, float d, int maxIter, boolean reverse)`
+### `List<List<PVector> > hatchSpiral(List< PVector > poly, float d, int maxIter, boolean reverse)`
 ```
 hatch a polygon with SPIRAL mode (using vector math). a simplified version of hatchSpiral(4) where orientation of polygon is always checked 
 ```
@@ -1004,7 +1004,7 @@ hatch a polygon with SPIRAL mode (using vector math). a simplified version of ha
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchSpiral(ArrayList< PVector > poly, float d, int maxIter, boolean checkOrientation, boolean reverse)`
+### `List<List<PVector> > hatchSpiral(List< PVector > poly, float d, int maxIter, boolean checkOrientation, boolean reverse)`
 ```
 hatch a polygon with SPIRAL mode (using vector math). 
 ```
@@ -1023,7 +1023,7 @@ hatch a polygon with SPIRAL mode (using vector math).
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchPerlin(ArrayList< PVector > poly, float d, float len, float scale, int maxIter)`
+### `List<List<PVector> > hatchPerlin(List< PVector > poly, float d, float len, float scale, int maxIter)`
 ```
 Hatch a polygon with PERLIN mode. The vector frontend to perlinField 
 ```
@@ -1043,7 +1043,7 @@ Hatch a polygon with PERLIN mode. The vector frontend to perlinField
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchCustomField(ArrayList< PVector > poly, VectorField vf, float d, float len, int maxIter)`
+### `List<List<PVector> > hatchCustomField(List< PVector > poly, VectorField vf, float d, float len, int maxIter)`
 ```
 Hatch a polygon with custom vector field The vector frontend to customField 
 ```
@@ -1063,7 +1063,7 @@ Hatch a polygon with custom vector field The vector frontend to customField
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchParallel(ArrayList< PVector > poly, float ang, float d)`
+### `List<List<PVector> > hatchParallel(List< PVector > poly, float ang, float d)`
 ```
 Hatch a polygon with PARALLEL mode (using vector math) 
 ```
@@ -1081,7 +1081,7 @@ Hatch a polygon with PARALLEL mode (using vector math)
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchParallelComplex(ArrayList< ArrayList< PVector >> polys, float ang, float d)`
+### `List<List<PVector> > hatchParallelComplex(List< List< PVector >> polys, float ang, float d)`
 ```
 Hatch a complex polygon (with holes) with PARALLEL mode (using vector math) 
 ```
@@ -1099,7 +1099,7 @@ Hatch a complex polygon (with holes) with PARALLEL mode (using vector math)
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchDrunkWalk(ArrayList< PVector > poly, int rad, int maxIter)`
+### `List<List<PVector> > hatchDrunkWalk(List< PVector > poly, int rad, int maxIter)`
 ```
 Hatch a polygon with the DRUNK style (not a particularly useful style, just to showcase how easy it is to add a new one). The vector implementation 
 ```
@@ -1117,7 +1117,7 @@ Hatch a polygon with the DRUNK style (not a particularly useful style, just to s
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchDrunkWalkRaster(PImage im, int rad, int maxIter)`
+### `List<List<PVector> > hatchDrunkWalkRaster(PImage im, int rad, int maxIter)`
 ```
 Hatch a polygon with the DRUNK style (not a particularly useful style, just to showcase how easy it is to add a new one). The raster implementation 
 ```
@@ -1135,7 +1135,7 @@ Hatch a polygon with the DRUNK style (not a particularly useful style, just to s
 -----------------
 
 
-### `ArrayList<PVector> resample(ArrayList< PVector > poly, float minLen, float maxLen, float randomize, float randomizeOffset)`
+### `List<PVector> resample(List< PVector > poly, float minLen, float maxLen, float randomize, float randomizeOffset)`
 ```
 Resample a polyline to make it stitchable 
 ```
@@ -1155,7 +1155,7 @@ Resample a polyline to make it stitchable
 -----------------
 
 
-### `ArrayList<PVector> resampleN(ArrayList< PVector > poly, int n)`
+### `List<PVector> resampleN(List< PVector > poly, int n)`
 ```
 Resample a polyline to make it have N vertices. Can be an upsample or a downsample. Each resultant segment will be the same length, +/- floating point percision errors 
 ```
@@ -1172,7 +1172,7 @@ Resample a polyline to make it have N vertices. Can be an upsample or a downsamp
 -----------------
 
 
-### `ArrayList<PVector> resampleNKeepVertices(ArrayList< PVector > poly, int n)`
+### `List<PVector> resampleNKeepVertices(List< PVector > poly, int n)`
 ```
 Resample a polyline to make it have N vertices, while keeping important turning points. Can be an upsample or a downsample. Each resultant segment have approximately same length, but compromising to the preserving of corners 
 ```
@@ -1189,7 +1189,7 @@ Resample a polyline to make it have N vertices, while keeping important turning 
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > resampleCrossIntersection(ArrayList< ArrayList< PVector >> polys, float angle, float spacing, float len, float offsetFactor, float randomize)`
+### `List<List<PVector> > resampleCrossIntersection(List< List< PVector >> polys, float angle, float spacing, float len, float offsetFactor, float randomize)`
 ```
 Resample a set of (parallel) polylines by intersecting them with another bunch of parallel lines and using the intersections to break them up. Useful for parallel hatching. 
 ```
@@ -1474,7 +1474,7 @@ Add a quintic bezier vertex to the current polygon/polyline. This must be preced
 -----------------
 
 
-### `void highBezierVertex(ArrayList< PVector > poly)`
+### `void highBezierVertex(List< PVector > poly)`
 ```
 Add a higher-order bezier vertex to the current polygon/polyline. This must be preceded by beginShape() and at least a vertex() 
 ```
@@ -1738,7 +1738,7 @@ Save the drawing to file
 -----------------
 
 
-### `ArrayList<PVector> resampleDouble(ArrayList< PVector > poly)`
+### `List<PVector> resampleDouble(List< PVector > poly)`
 ```
 Double the number of vertices in the polyline by spliting every segment by half 
 ```
@@ -1754,7 +1754,7 @@ Double the number of vertices in the polyline by spliting every segment by half
 -----------------
 
 
-### `ArrayList<PVector> resampleHalf(ArrayList< PVector > poly)`
+### `List<PVector> resampleHalf(List< PVector > poly)`
 ```
 Half the number of vertices in the polyline by joining every two segments 
 ```
@@ -1770,7 +1770,7 @@ Half the number of vertices in the polyline by joining every two segments
 -----------------
 
 
-### `ArrayList<PVector> resampleHalfKeepCorners(ArrayList< PVector > poly, float maxTurn)`
+### `List<PVector> resampleHalfKeepCorners(List< PVector > poly, float maxTurn)`
 ```
 Approximately halfing the number of vertices in the polyline but preserves important turning points 
 ```
@@ -1831,7 +1831,7 @@ Draw an image
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > perlinField(PImage mask, float d, float perlinScale, float deltaX, int minVertices, int maxVertices, int maxIter)`
+### `List<List<PVector> > perlinField(PImage mask, float d, float perlinScale, float deltaX, int minVertices, int maxVertices, int maxIter)`
 ```
 Hatch an image using perlin noise fill 
 ```
@@ -1851,7 +1851,7 @@ Hatch an image using perlin noise fill
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > customField(PImage mask, VectorField vf, float d, int minVertices, int maxVertices, int maxIter)`
+### `List<List<PVector> > customField(PImage mask, VectorField vf, float d, int minVertices, int maxVertices, int maxIter)`
 ```
 Hatch an image using custom vector field fill 
 ```
@@ -1869,7 +1869,7 @@ Hatch an image using custom vector field fill
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > hatchParallelRaster(PImage mask, float ang, float d, float step)`
+### `List<List<PVector> > hatchParallelRaster(PImage mask, float ang, float d, float step)`
 ```
 Hatch an image using PARALLEL fill (with raster algorithms) 
 ```
@@ -1906,7 +1906,7 @@ Lerp a number around 360 degrees, meaning lerp360(358,2) gives 0 instead of 180 
 -----------------
 
 
-### `ArrayList<PVector> smoothen(ArrayList< PVector > poly, float w, int n)`
+### `List<PVector> smoothen(List< PVector > poly, float w, int n)`
 ```
 Smoothen a polyline with rational quadratic bezier (thus upsampling) 
 ```
@@ -1924,7 +1924,7 @@ Smoothen a polyline with rational quadratic bezier (thus upsampling)
 -----------------
 
 
-### `float [] perfectDistanceTransform(ArrayList< ArrayList< PVector >> polys, int w, int h)`
+### `float [] perfectDistanceTransform(List< List< PVector >> polys, int w, int h)`
 ```
 Computes the accurate distance transform by actually mesuring distances (slow). See PEmbroiderTrace for the fast approximation 
 ```
@@ -1942,7 +1942,7 @@ Computes the accurate distance transform by actually mesuring distances (slow). 
 -----------------
 
 
-### `void clip(ArrayList< ArrayList< PVector >> polys, PImage mask)`
+### `void clip(List< List< PVector >> polys, PImage mask)`
 ```
 Clip polylines with a mask 
 ```
@@ -1957,7 +1957,7 @@ Clip polylines with a mask
 -----------------
 
 
-### `ArrayList<ArrayList<PVector> > isolines(PImage im, float d)`
+### `List<List<PVector> > isolines(PImage im, float d)`
 ```
 Compute isolines for a grayscale image using findContours on multiple thresholds. 
 ```
@@ -1974,7 +1974,7 @@ Compute isolines for a grayscale image using findContours on multiple thresholds
 -----------------
 
 
-### `boolean polygonContain(ArrayList< PVector > poly0, ArrayList< PVector > poly1)`
+### `boolean polygonContain(List< PVector > poly0, List< PVector > poly1)`
 ```
 Check if a polygon completely contains another 
 ```
@@ -1991,7 +1991,7 @@ Check if a polygon completely contains another
 -----------------
 
 
-### `float polygonArea(ArrayList< PVector > poly)`
+### `float polygonArea(List< PVector > poly)`
 ```
 Compute area of polygon 
 ```
@@ -2334,7 +2334,7 @@ Compute a point on a cubic bezier curve
 -----------------
 
 
-### `PVector highBezier(ArrayList< PVector > P, float t)`
+### `PVector highBezier(List< PVector > P, float t)`
 ```
 Compute a point on a higher-order bezier curve 
 ```

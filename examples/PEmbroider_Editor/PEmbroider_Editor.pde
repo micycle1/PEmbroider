@@ -1,3 +1,4 @@
+import java.util.List;
 import processing.embroider.*;
 PEmbroiderGraphics E;
 
@@ -42,15 +43,15 @@ int editJ = 0;
 
 PApplet app = this;
 
-ArrayList<Layer> layers;
+List<Layer> layers;
 
-ArrayList<PVector> polyBuff;
+List<PVector> polyBuff;
 
 PGraphics render;
 
 class Element{
   int type;
-  ArrayList<PVector> data;
+  List<PVector> data;
   float paramF0;
   float paramF1;
   String paramS0;
@@ -69,7 +70,7 @@ class Layer{
   float paintWeight = 20;
   boolean visible = true;
   boolean cull = true;
-  ArrayList<Element> elements;
+  List<Element> elements;
   //PGraphics mask;
   PGraphics render;
   

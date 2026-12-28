@@ -1,6 +1,7 @@
 package processing.embroider;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import processing.core.PApplet;
 import processing.core.PConstants;
@@ -36,7 +37,7 @@ public class PEmbroiderHatchSpine{
 		 for (int i = 0; i < iim.length; i++) {
 			 iim[i] = im[i]?1:0;
 		 }
-		 ArrayList<ArrayList<PVector>> contours0 = PEmbroiderTrace.findContours(iim,w,h);
+		 List<List<PVector>> contours0 = PEmbroiderTrace.findContours(iim,w,h);
 		 for (int i = 0; i < contours0.size(); i++) {
 			 contours0.set(i,PEmbroiderTrace.approxPolyDP(contours0.get(i),2));
 			 //pushPolyline(contours.get(i),currentStroke,0);
@@ -50,7 +51,7 @@ public class PEmbroiderHatchSpine{
 		 for (int i = 0; i < iim.length; i++) {
 			 iim[i] = im[i]?1:0;
 		 }
-		 ArrayList<ArrayList<PVector>> contours = PEmbroiderTrace.findContours(iim,w,h);
+		 List<List<PVector>> contours = PEmbroiderTrace.findContours(iim,w,h);
 		 for (int i = 0; i < contours.size(); i++) {
 			 contours.set(i,PEmbroiderTrace.approxPolyDP(contours.get(i),1));
 //			 pushPolyline(contours.get(i),currentStroke,0);
@@ -80,13 +81,13 @@ public class PEmbroiderHatchSpine{
 		 pg.noFill();
 		 pg.strokeWeight(d*1.2f);
 
-		 ArrayList<PVector> P = new ArrayList<PVector>();
-		 ArrayList<PVector> Q = new ArrayList<PVector>();
-		 ArrayList<PVector> V = new ArrayList<PVector>();
+		 List<PVector> P = new ArrayList<PVector>();
+		 List<PVector> Q = new ArrayList<PVector>();
+		 List<PVector> V = new ArrayList<PVector>();
 
-		 ArrayList<ArrayList<PVector>> hatches = new ArrayList<ArrayList<PVector>>();
+		 List<List<PVector>> hatches = new ArrayList<List<PVector>>();
 		 for (int i = 0; i < contours0.size(); i++) {
-			 ArrayList<PVector> poly = contours0.get(i);
+			 List<PVector> poly = contours0.get(i);
 
 			 for (int j = 0; j < poly.size(); j++) {
 
@@ -130,7 +131,7 @@ public class PEmbroiderHatchSpine{
 				 P.get(j).add(V.get(j).copy().mult(i==0?1:1));
 				 if((pg.get((int)P.get(j).x, (int)P.get(j).y)>>16&0xFF)>127) {
 					 if (i > 0) {
-						 ArrayList<PVector> H = new ArrayList<PVector>();
+						 List<PVector> H = new ArrayList<PVector>();
 						 H.add(Q.get(j));
 						 H.add(new PVector(x,y));
 						 hatches.add(H);
@@ -161,7 +162,7 @@ public class PEmbroiderHatchSpine{
 //		 pg.filter(PConstants.INVERT);
 
 		 for (int i = 0; i < contours.size(); i++) {
-			 ArrayList<PVector> poly = contours.get(i);
+			 List<PVector> poly = contours.get(i);
 
 			 for (int j = 0; j < poly.size(); j++) {
 
@@ -204,7 +205,7 @@ public class PEmbroiderHatchSpine{
 				 P.get(j).add(V.get(j));
 				 if((pg.get((int)P.get(j).x, (int)P.get(j).y)>>16&0xFF)>127) {
 					 if (i > 0 /*&& P.get(j).dist(Q.get(j))>0*/) {
-						 ArrayList<PVector> H = new ArrayList<PVector>();
+						 List<PVector> H = new ArrayList<PVector>();
 						 H.add(Q.get(j));
 						 H.add(new PVector(x,y));
 						 hatches.add(H);
@@ -239,7 +240,7 @@ public class PEmbroiderHatchSpine{
 
 //		 app.image(pg,0,0);
 
-//		 ArrayList<ArrayList<PVector>> hpr = hatchParallelRaster(pg,PConstants.HALF_PI,2,2);
+//		 List<List<PVector>> hpr = hatchParallelRaster(pg,PConstants.HALF_PI,2,2);
 //		 hatches.addAll(hpr);
 
 		 for (int i = 0; i < hatches.size(); i++) {
@@ -264,7 +265,7 @@ public class PEmbroiderHatchSpine{
 		 }
 		 
 		
-		 ArrayList<ArrayList<PVector>> contours0 = PEmbroiderTrace.findContours(iim,w,h);
+		 List<List<PVector>> contours0 = PEmbroiderTrace.findContours(iim,w,h);
 		 for (int i = 0; i < contours0.size(); i++) {
 			 contours0.set(i,PEmbroiderTrace.approxPolyDP(contours0.get(i),1));
 			 G.pushPolyline(contours0.get(i),G.currentStroke,0);
@@ -286,7 +287,7 @@ public class PEmbroiderHatchSpine{
 		 for (int i = 0; i < iim.length; i++) {
 			 iim[i] = im[i]?1:0;
 		 }
-		 ArrayList<ArrayList<PVector>> contours = PEmbroiderTrace.findContours(iim,w,h);
+		 List<List<PVector>> contours = PEmbroiderTrace.findContours(iim,w,h);
 		 for (int i = 0; i < contours.size(); i++) {
 			 contours.set(i,PEmbroiderTrace.approxPolyDP(contours.get(i),1));
 //			 contours.set(i,smoothen(contours.get(i),0.5f,200));
@@ -334,13 +335,13 @@ public class PEmbroiderHatchSpine{
 		 pg.noFill();
 		 pg.strokeWeight(1);
 		 
-		 ArrayList<PVector> P = new ArrayList<PVector>();
-		 ArrayList<PVector> Q = new ArrayList<PVector>();
-		 ArrayList<PVector> V = new ArrayList<PVector>();
+		 List<PVector> P = new ArrayList<PVector>();
+		 List<PVector> Q = new ArrayList<PVector>();
+		 List<PVector> V = new ArrayList<PVector>();
 		 
-		 ArrayList<ArrayList<PVector>> hatches = new ArrayList<ArrayList<PVector>>();
+		 List<List<PVector>> hatches = new ArrayList<List<PVector>>();
 		 for (int i = 0; i < contours0.size(); i++) {
-			 ArrayList<PVector> poly = contours0.get(i);
+			 List<PVector> poly = contours0.get(i);
 
 			 for (int j = 0; j < poly.size(); j++) {
 
@@ -371,7 +372,7 @@ public class PEmbroiderHatchSpine{
 				 P.get(j).add(V.get(j).copy().mult(i==0?1:1));
 				 if((pg.get((int)P.get(j).x, (int)P.get(j).y)>>16&0xFF)>127) {
 					 if (i > 0) {
-						 ArrayList<PVector> H = new ArrayList<PVector>();
+						 List<PVector> H = new ArrayList<PVector>();
 						 H.add(Q.get(j).add(V.get(j).copy().mult(-3)));
 						 H.add(new PVector(x+V.get(j).x,y+V.get(j).y));
 						 hatches.add(H);
@@ -399,7 +400,7 @@ public class PEmbroiderHatchSpine{
 //		 app.image(pg,0,0);
 		 pg.filter(PConstants.INVERT);
 		 
-		 ArrayList<ArrayList<PVector>> hpr = G.hatchParallelRaster(pg,PConstants.HALF_PI,d,1);
+		 List<List<PVector>> hpr = G.hatchParallelRaster(pg,PConstants.HALF_PI,d,1);
 		 for (int i = 0; i < hpr.size(); i++) {
 			 hpr.set(i, G.resample(hpr.get(i),6,6,0,0));
 			 if (hpr.get(i).size() < 2) {
@@ -452,7 +453,7 @@ public class PEmbroiderHatchSpine{
 			 ijm[i] = jm[i]?1:0;
 		 }
 		 
-		 ArrayList<ArrayList<PVector>> contours = PEmbroiderTrace.findContours(ijm,w,h);
+		 List<List<PVector>> contours = PEmbroiderTrace.findContours(ijm,w,h);
 		 for (int i = 0; i < contours.size(); i++) {
 			 contours.set(i,PEmbroiderTrace.approxPolyDP(contours.get(i),1));
 		 }
@@ -477,7 +478,7 @@ public class PEmbroiderHatchSpine{
 			 iim[i] = im[i]?0:1;
 			 
 		 }
-		 ArrayList<ArrayList<PVector>> contours0 = PEmbroiderTrace.findContours(iim,w,h);
+		 List<List<PVector>> contours0 = PEmbroiderTrace.findContours(iim,w,h);
 		 for (int i = 0; i < contours0.size(); i++) {
 			 contours0.set(i,PEmbroiderTrace.approxPolyDP(contours0.get(i),2));
 			 G.pushPolyline(contours0.get(i),G.currentStroke,0);
@@ -485,11 +486,11 @@ public class PEmbroiderHatchSpine{
 		 
 		 float[] dt = G.perfectDistanceTransform(contours0,w,h);
 		 
-		 ArrayList<PVector> P = new ArrayList<PVector>();
-		 ArrayList<Float> Q = new ArrayList<Float>();
-		 ArrayList<PVector> V = new ArrayList<PVector>();
+		 List<PVector> P = new ArrayList<PVector>();
+		 List<Float> Q = new ArrayList<Float>();
+		 List<PVector> V = new ArrayList<PVector>();
 		 for (int i = 0; i < contours.size(); i++) {
-			 ArrayList<PVector> poly = contours.get(i);
+			 List<PVector> poly = contours.get(i);
 
 			 for (int j = 0; j < poly.size(); j++) {
 
@@ -524,7 +525,7 @@ public class PEmbroiderHatchSpine{
 		 }
 
 		 for (int i = 0; i < contours0.size(); i++) {
-			 ArrayList<PVector> poly = contours0.get(i);
+			 List<PVector> poly = contours0.get(i);
 
 			 for (int j = 0; j < poly.size(); j++) {
 
@@ -571,7 +572,7 @@ public class PEmbroiderHatchSpine{
 //			}
 //		 int maxVertices = 2000;
 		 int minVertices = 3;
-		 ArrayList<ArrayList<PVector>> polys = new ArrayList<ArrayList<PVector>>();
+		 List<List<PVector>> polys = new ArrayList<List<PVector>>();
 		 PGraphics pg2 = G.app.createGraphics(mask.width,mask.height);
 		 pg2.beginDraw();
 		 pg2.background(255);
@@ -585,7 +586,7 @@ public class PEmbroiderHatchSpine{
 			 float x = P.get(i).x;
 			 float y = P.get(i).y;
 //			 G.app.rect(x,y,2,2);
-			 ArrayList<PVector> poly = new ArrayList<PVector>();
+			 List<PVector> poly = new ArrayList<PVector>();
 			 int hate = 0;
 			 for (int j = 0; j < maxVertices; j++) {
 				 poly.add(new PVector(x,y));
@@ -653,12 +654,12 @@ public class PEmbroiderHatchSpine{
 			 
 			 G.pushPolyline(polys.get(i),G.currentStroke,0);
 		 }
-		 ArrayList<ArrayList<PVector>> cpr = PEmbroiderTrace.findContours(pg2);
+		 List<List<PVector>> cpr = PEmbroiderTrace.findContours(pg2);
 		 for (int i = 0; i < cpr.size(); i++) {
 			 cpr.set(i,PEmbroiderTrace.approxPolyDP(cpr.get(i),1));
 			 G.pushPolyline(cpr.get(i),G.currentStroke,0);
 		 }
-//		 ArrayList<ArrayList<PVector>> hpr = G.hatchParallelRaster(pg2,PConstants.QUARTER_PI,d,2);
+//		 List<List<PVector>> hpr = G.hatchParallelRaster(pg2,PConstants.QUARTER_PI,d,2);
 //		 for (int i = 0; i < hpr.size(); i++) {
 //			 G.pushPolyline(hpr.get(i),G.currentStroke,0);
 //		 }
