@@ -365,4 +365,24 @@ class ReportedIssuesTest {
 		e.hatchRaster(pg);
 		assertEquals(1, e.polylines.size());
 	}
+
+	// ---- #101: open strokes are closed
+
+	@Test
+	void openPerpendicularStrokeStaysOpen() {
+		PEmbroiderGraphics e = new PEmbroiderGraphics(new TestApplet(), 1000, 800);
+		e.strokeMode(PEmbroiderGraphics.PERPENDICULAR);
+		e.strokeWeight(20);
+		e.strokeSpacing(4);
+		e.noFill();
+		List<PVector> path = poly(250, 470, 525, 550, 900, 470, 900, 650, 250, 600);
+		e.beginShape();
+		path.forEach(p -> e.vertex(p.x, p.y));
+		e.endShape();
+		for (List<PVector> stitches : e.polylines) {
+			for (PVector p : thread(stitches)) {
+				assertTrue(distance(p, path) < 16, "thread away from the stroke at " + p);
+			}
+		}
+	}
 }
