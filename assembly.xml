@@ -27,5 +27,9 @@
 		<fileSet>
 			<directory>src</directory>
 		</fileSet>
+		<fileSet>
+			<directory>${project.build.directory}/reports/apidocs</directory>
+			<outputDirectory>reference</outputDirectory>
+		</fileSet>
 	</fileSets>
 </assembly>

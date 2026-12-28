@@ -14,14 +14,14 @@ Intended primarily for artists, craftspersons, educators, makers, and schools, P
 ---
 ## TL;DR
 
-* **Download** the PEmbroider library [**.ZIP file** for Processing 4](../../releases/latest), or the [older version for Processing 3](https://github.com/CreativeInquiry/PEmbroider/raw/8e588563374d3957c4ff8098015a4c445f30c68a/distribution/PEmbroider/download/PEmbroider_for_Processing_3.zip)
+* **Download** the PEmbroider library [**.ZIP file** for Processing 4](../../releases/download/latest/PEmbroider.zip), or the [older version for Processing 3](https://github.com/CreativeInquiry/PEmbroider/raw/8e588563374d3957c4ff8098015a4c445f30c68a/distribution/PEmbroider/download/PEmbroider_for_Processing_3.zip)
 * Instructions for [**Getting Started**](#getting-started-with-pembroider-in-processing)
 * Here's a [**Cheat Sheet**](PEmbroider_Cheat_Sheet.md)
 * Here's a [**Tutorial Video**](https://www.youtube.com/watch?v=BDE2Tx6HHLc&t=0)
 * Browse the [**Examples**](examples/README.md)
 * Read the [**Full API**](API.md)
 
-[![Download the PEmbroider Library for Processing](images/download_pembroider_transparent.png)](../../releases/latest)
+[![Download the PEmbroider Library for Processing](images/download_pembroider_transparent.png)](../../releases/download/latest/PEmbroider.zip)
 
 
 ---
@@ -80,7 +80,7 @@ PEmbroider comes with a variety of [examples](examples/README.md) which demonstr
 *This section is primarily intended for end-users who wish to get started using PEmbroider to make embroidery designs.* 
 
 * Be sure you have already installed [Processing 4](http://processing.org). 
-* [Download](../../releases/latest) the precompiled PEmbroider library .ZIP from the latest release. (If you're still on Processing 3, use [this older version instead](https://github.com/CreativeInquiry/PEmbroider/raw/8e588563374d3957c4ff8098015a4c445f30c68a/distribution/PEmbroider/download/PEmbroider_for_Processing_3.zip)).
+* [Download](../../releases/download/latest/PEmbroider.zip) the precompiled PEmbroider library .ZIP (always the latest release). (If you're still on Processing 3, use [this older version instead](https://github.com/CreativeInquiry/PEmbroider/raw/8e588563374d3957c4ff8098015a4c445f30c68a/distribution/PEmbroider/download/PEmbroider_for_Processing_3.zip)).
 * For an automated install, try using Processing's Contribution Manager. Navigate as follows in the Processing app: *Sketch* → *Import Library* → *PEmbroider*. This will open the Contribution Manager, where you can browse for PEmbroider.
 * For a manual install, Unzip the PEmbroider .ZIP file and install it in your Processing *Libraries* directory. More detailed instructions for doing this can be found [here](https://github.com/processing/processing/wiki/How-to-Install-a-Contributed-Library).
 * Restart Processing. You should now be able to open and run the included example programs, which you can find inside the PEmbroider directory, or [here](examples/README.md).
@@ -105,7 +105,7 @@ mvn clean package
 
 The compiled library is written to `target/`, along with jars of its source code and Javadoc. Processing itself is downloaded automatically from Maven Central.
 
-To also build the .ZIP that installs into Processing (`target/PEmbroider-<version>-processing.zip`, including the examples), run:
+To also build the .ZIP that installs into Processing (`target/PEmbroider.zip`, including the examples and reference), run:
 
 ```
 mvn clean package -Pprocessing-library

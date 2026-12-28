@@ -105,6 +105,9 @@
 									<goal>single</goal>
 								</goals>
 								<configuration>
+									<finalName>PEmbroider</finalName>
+									<appendAssemblyId>false</appendAssemblyId>
+									<attach>false</attach>
 									<descriptors>
 										<descriptor>assembly.xml</descriptor>
 									</descriptors>
