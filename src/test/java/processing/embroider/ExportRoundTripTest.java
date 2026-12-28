@@ -222,4 +222,20 @@ class ExportRoundTripTest {
 		String svg = Files.readString(write("size.svg", twoColorDesign(), list(BLACK, RED, BLACK)));
 		assertTrue(svg.contains("width=\"1000.0\" height=\"800.0\" viewBox=\"-500.0 -400.0 1000.0 800.0\""), svg);
 	}
+
+	/** The needle has to go down at each vertex, not just pass over it. */
+	@ParameterizedTest
+	@ValueSource(strings = { "dst", "exp", "jef", "pec", "pes", "vp3", "xxx" })
+	void everyVertexIsStitched(String format) throws IOException {
+		ArrayList<ArrayList<PVector>> paths = list(poly(-60, -40, 390, -40, 0, 10), poly(40, 12, 40, 50), poly(-200, 60, -70, 20));
+		for (boolean noConnect : new boolean[] { false, true }) {
+			Path path = output("stitched." + format);
+			PEmbroiderWriter.write(path.toString(), paths, list(BLACK, BLACK, RED), 1000, 800, noConnect);
+			StitchFile file = StitchFile.read(path);
+			for (PVector vertex : paths.stream().flatMap(ArrayList::stream).toList()) {
+				assertTrue(file.steps.stream().anyMatch(s -> s.stitched() && isAt(vertex, s)),
+						"no stitch at " + vertex + " with noConnect = " + noConnect);
+			}
+		}
+	}
 }

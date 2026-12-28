@@ -228,7 +228,6 @@ public class PEmbroiderWriter {
 					encodeRecord(command, 0, 0, COLOR_CHANGE & COMMAND_MASK);
 					stream.write(command);
 				}
-				int data = STITCH & COMMAND_MASK;
 				float x = stitches.get(i).x;
 				float y = stitches.get(i).y;
 				int dx = (int) Math.rint(x - xx);
@@ -237,13 +236,16 @@ public class PEmbroiderWriter {
 				yy += dy;
 				
 				int[][] steps = splitMove(dx, dy, 100);
-				if (steps.length > 1 || (i != 0 && (jumps!=null && jumps.get(i)))) {
-					data = JUMP & COMMAND_MASK;
-				}
-				for (int[] step : steps) {
-					encodeRecord(command, step[0], step[1], data);
+				boolean jump = i != 0 && jumps != null && jumps.get(i);
+				for (int j = 0; j < (jump ? steps.length : steps.length-1); j++) {
+					encodeRecord(command, steps[j][0], steps[j][1], JUMP & COMMAND_MASK);
 					stream.write(command);
 				}
+				// every vertex ends with a stitch, even if it takes jumps to get there
+				dx = jump ? 0 : steps[steps.length-1][0];
+				dy = jump ? 0 : steps[steps.length-1][1];
+				encodeRecord(command, dx, dy, STITCH & COMMAND_MASK);
+				stream.write(command);
 			}
 		}
 	}
@@ -1511,6 +1513,9 @@ public class PEmbroiderWriter {
 			                    writeInt8(0x08);
 			                    writeInt8(dx);
 			                    writeInt8(-dy);
+			                    writeInt8(0); // stitch where the new color starts
+			                    writeInt8(0);
+			                    command_count++;
 			                    continue;
 			                case END:
 			                    break;
@@ -2184,6 +2189,8 @@ public class PEmbroiderWriter {
 							writeInt8(0x01);
 							writeInt8(dx);
 							writeInt8(-dy);
+							writeInt8(0); // stitch where the new color starts
+							writeInt8(0);
 							continue;
 						case JUMP:
 							writeInt8(0x80);
