@@ -25,7 +25,8 @@
 			<directory>examples</directory>
 		</fileSet>
 		<fileSet>
-			<directory>src</directory>
+			<directory>src/main/java</directory>
+			<outputDirectory>src</outputDirectory>
 		</fileSet>
 		<fileSet>
 			<directory>${project.build.directory}/reports/apidocs</directory>

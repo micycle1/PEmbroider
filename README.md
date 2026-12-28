@@ -111,6 +111,12 @@ To also build the .ZIP that installs into Processing (`target/PEmbroider.zip`, i
 mvn clean package -Pprocessing-library
 ```
 
+To try the library from plain Java, run [`PEmbroiderDemo`](src/test/java/processing/embroider/PEmbroiderDemo.java) from your IDE, or with:
+
+```
+mvn test-compile exec:java "-Dexec.classpathScope=test" "-Dexec.mainClass=processing.embroider.PEmbroiderDemo"
+```
+
 To work on the library in Eclipse, choose *File* → *Import* → *Existing Maven Projects* and select this repository.
 
 
