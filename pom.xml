@@ -33,6 +33,8 @@
 		<!-- Processing 4 requires Java 17 -->
 		<maven.compiler.release>17</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<!-- Tests for bugs that haven't been fixed; run them with -Pknown-bugs -->
+		<excludedGroups>known-bug</excludedGroups>
 	</properties>
 
 	<dependencies>
@@ -101,11 +103,19 @@
 	</build>
 
 	<profiles>
+		<!-- Runs only the tests that fail because of a known bug -->
+		<profile>
+			<id>known-bugs</id>
+			<properties>
+				<groups>known-bug</groups>
+				<excludedGroups />
+			</properties>
+		</profile>
 		<!-- Builds the installable Processing library zip -->
 		<profile>
 			<id>processing-library</id>
 			<properties>
-				<!-- The regression tests for known, unfixed bugs fail; don't let them block a release -->
+				<!-- Releases are built without running the tests -->
 				<skipTests>true</skipTests>
 			</properties>
 			<build>

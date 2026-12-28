@@ -8,6 +8,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Stack;
@@ -39,6 +41,57 @@ public class PEmbroiderWriter {
 	public static float[] BOUNDS = null;
 	public static String TITLE = null;
 	public static String PATH = null;
+
+	/** Collects a file in memory, and writes it to disk when closed. So if an export fails half way, it doesn't leave a broken file behind */
+	private static class FileBuffer extends ByteArrayOutputStream{
+		private final String filename;
+		FileBuffer(String _filename){
+			filename = _filename;
+		}
+		public void close() throws IOException {
+			OutputStream file = new FileOutputStream(filename);
+			try {
+				writeTo(file);
+			}finally {
+				file.close();
+			}
+		}
+	}
+	
+	/** Open a file for writing
+	 *  @param name  the path, with or without an extension
+	 *  @param ext   the extension to add if the path doesn't have it yet (in upper or lower case)
+	 */
+	private static OutputStream open(String name, String ext) {
+		return new FileBuffer(name.toLowerCase(Locale.ROOT).endsWith("."+ext) ? name : name+"."+ext);
+	}
+	
+	/** Split a move into the fewest steps that a format can store
+	 *  @param max  the furthest that one step can go in each direction
+	 *  @return     x and y of each step, relative to the last. There is always at least one
+	 */
+	private static int[][] splitMove(int dx, int dy, int max) {
+		int longest = Math.max(Math.abs(dx),Math.abs(dy));
+		int n = Math.max(1,(longest+max-1)/max);
+		int[][] steps = new int[n][];
+		int x = 0;
+		int y = 0;
+		for (int i = 0; i < n; i++) {
+			int nextX = (int)((long)dx*(i+1)/n);
+			int nextY = (int)((long)dy*(i+1)/n);
+			steps[i] = new int[] {nextX-x,nextY-y};
+			x = nextX;
+			y = nextY;
+		}
+		return steps;
+	}
+	
+	/** Whether stitch i is the start of a path that shouldn't be connected to the last one, other than by a color change
+	 *  @param jumps  whether each stitch starts a path, or null to connect all of them
+	 */
+	private static boolean startsPath(int i, ArrayList<Integer> colors, ArrayList<Boolean> jumps) {
+		return i > 0 && jumps != null && jumps.get(i) && colors.get(i).equals(colors.get(i-1));
+	}
 
 	public static class DST{
 
@@ -113,9 +166,12 @@ public class PEmbroiderWriter {
 		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title, ArrayList<Boolean> jumps) throws IOException {
 
 
-			OutputStream stream = new FileOutputStream(name+".dst");
+			OutputStream stream = open(name,"dst");
 
-			int pointsize = stitches.size();
+			// the header has the number of records, so encode those first
+			ByteArrayOutputStream records = new ByteArrayOutputStream();
+			writeRecords(records,stitches,colors,jumps);
+			int record_count = records.size()/COMMANDSIZE;
 			int count_color_blocks_total = 1;
 			for (int i = 1; i < colors.size(); i++) {
 				if (!colors.get(i).equals(colors.get(i-1))) {
@@ -123,7 +179,7 @@ public class PEmbroiderWriter {
 				}
 			}
 			stream.write(String.format("LA:%-16s\r", title).getBytes());
-			stream.write(String.format(Locale.ENGLISH, "ST:%7d\r", pointsize).getBytes());
+			stream.write(String.format(Locale.ENGLISH, "ST:%7d\r", record_count).getBytes());
 			stream.write(String.format(Locale.ENGLISH, "CO:%3d\r", count_color_blocks_total-1).getBytes());
 			/* number of color changes, not number of colors! */
 			stream.write(String.format(Locale.ENGLISH, "+X:%5d\r", (int) Math.abs(bounds[2])).getBytes());
@@ -156,6 +212,14 @@ public class PEmbroiderWriter {
 			for (int i = 125; i < DSTHEADERSIZE; i++) {
 				stream.write(' ');
 			}
+			records.writeTo(stream);
+			byte[] command = new byte[COMMANDSIZE];
+			encodeRecord(command, 0, 0, END & COMMAND_MASK);
+			stream.write(command);
+			stream.close();
+		}
+		
+		private static void writeRecords(OutputStream stream, ArrayList<PVector> stitches, ArrayList<Integer> colors, ArrayList<Boolean> jumps) throws IOException {
 			byte[] command = new byte[COMMANDSIZE];
 
 			double xx = 0, yy = 0;
@@ -164,7 +228,6 @@ public class PEmbroiderWriter {
 					encodeRecord(command, 0, 0, COLOR_CHANGE & COMMAND_MASK);
 					stream.write(command);
 				}
-				int data = STITCH & COMMAND_MASK;
 				float x = stitches.get(i).x;
 				float y = stitches.get(i).y;
 				int dx = (int) Math.rint(x - xx);
@@ -172,44 +235,28 @@ public class PEmbroiderWriter {
 				xx += dx;
 				yy += dy;
 				
-				if (Math.abs(dx) >= 100 || Math.abs(dy) >= 100) {
-					data = JUMP & COMMAND_MASK;
-					int steps = Math.max(Math.abs(dx/100),Math.abs(dy/100))+1;
-					float inc = 1f/(float)steps;
-					int accx = 0;
-					int accy = 0;
-					int ddx = (int)Math.rint(dx * inc);
-					int ddy = (int)Math.rint(dy * inc);
-					for (int j = 0; j < steps-1; j++) {
-						int deltaX = ddx;
-						int deltaY = ddy;
-						encodeRecord(command, deltaX, deltaY, data);
-						stream.write(command);
-						accx += ddx;
-						accy += ddy;
-					}
-					dx -= accx;
-					dy -= accy;
+				int[][] steps = splitMove(dx, dy, 100);
+				boolean jump = i != 0 && jumps != null && jumps.get(i);
+				for (int j = 0; j < (jump ? steps.length : steps.length-1); j++) {
+					encodeRecord(command, steps[j][0], steps[j][1], JUMP & COMMAND_MASK);
+					stream.write(command);
 				}
-				
-				if (i != 0 && (jumps!=null && jumps.get(i))) {
-					data = JUMP & COMMAND_MASK;
-				}
-
-				encodeRecord(command, dx, dy, data);
+				// every vertex ends with a stitch, even if it takes jumps to get there
+				dx = jump ? 0 : steps[steps.length-1][0];
+				dy = jump ? 0 : steps[steps.length-1][1];
+				encodeRecord(command, dx, dy, STITCH & COMMAND_MASK);
 				stream.write(command);
-
-				
 			}
-			encodeRecord(command, 0, 0, END & COMMAND_MASK);
-			stream.close();
 		}
 	}
 	
 	public static class EXP {
 
 		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title) throws IOException {
-			OutputStream stream = new FileOutputStream(name+".exp");
+			write(name,bounds,stitches,colors,title,null);
+		}
+		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title, ArrayList<Boolean> jumps) throws IOException {
+			OutputStream stream = open(name,"exp");
 			double xx = 0, yy = 0;
 			for (int i = 0, ie = stitches.size(); i < ie; i++) {
 				int data = STITCH & COMMAND_MASK;
@@ -226,26 +273,17 @@ public class PEmbroiderWriter {
 				xx += dx;
 				yy += dy;
 
-				if (Math.abs(dx) > 128 || Math.abs(dy) > 128) {
-					int steps = Math.max(Math.abs(dx/128),Math.abs(dy/128))+1;
-					float inc = 1f/(float)steps;
-					int accx = 0;
-					int accy = 0;
-					int ddx = (int)Math.rint(dx * inc);
-					int ddy = (int)Math.rint(dy * inc);
-					for (int j = 0; j < steps-1; j++) {
-						int deltaX = ddx & 0xFF;
-						int deltaY = (-ddy) & 0xFF;
-						stream.write((byte) 0x80);
-						stream.write((byte) 0x04);
-						stream.write((byte) deltaX);
-						stream.write((byte) deltaY);
-						accx += ddx;
-						accy += ddy;
-					}
-					dx -= accx;
-					dy -= accy;
+				// 0x80 (-128) introduces a command, so it can't be used for a distance
+				int[][] steps = splitMove(dx, dy, 127);
+				boolean jump = startsPath(i,colors,jumps);
+				for (int j = 0; j < (jump ? steps.length : steps.length-1); j++) {
+					stream.write((byte) 0x80);
+					stream.write((byte) 0x04);
+					stream.write((byte) steps[j][0]);
+					stream.write((byte) -steps[j][1]);
 				}
+				dx = jump ? 0 : steps[steps.length-1][0];
+				dy = jump ? 0 : steps[steps.length-1][1];
 				
 				switch (data) {
 				case STITCH: {
@@ -302,7 +340,7 @@ public class PEmbroiderWriter {
 				Stack<ByteArrayOutputStream> streamStack;
 
 				_BinWriter() throws IOException{
-					stream = new FileOutputStream(name+".vp3");
+					stream = open(name,"vp3");
 					original = stream;
 					streamStack = new Stack<>();
 				}
@@ -349,13 +387,17 @@ public class PEmbroiderWriter {
 					stream.write(baos.toByteArray());
 				}
 				public void vp3_write_string_8(String string) throws IOException {
-					writeInt16BE(string.length());
-					stream.write(string.getBytes("UTF-8"));
+					byte[] bytes = string.getBytes("UTF-8");
+					writeInt16BE(bytes.length);
+					stream.write(bytes);
+					position += bytes.length;
 				}
 
 				public void vp3_write_string_16(String string) throws IOException {
-					writeInt16BE(string.length() * 2);
-					stream.write(string.getBytes("UTF-16BE"));
+					byte[] bytes = string.getBytes("UTF-16BE");
+					writeInt16BE(bytes.length);
+					stream.write(bytes);
+					position += bytes.length;
 				}
 
 				public void write(String string) throws IOException {
@@ -641,7 +683,7 @@ public class PEmbroiderWriter {
 				Stack<ByteArrayOutputStream> streamStack;
 					
 				_BinWriter() throws IOException{
-					stream = new FileOutputStream(name+".pes");
+					stream = open(name,"pes");
 					original = stream;
 					streamStack = new Stack<>();
 				}
@@ -913,7 +955,7 @@ public class PEmbroiderWriter {
 			            xx += dx;
 			            yy += dy;
 			            
-			        	if (i == 0) {
+			        	if (i == 0 || startsPath(i,colors,jumps)) {
 //		                    jumping = true;
 		                    dx = encode_long_form(dx);
 		                    dx = flagTrim(dx);
@@ -988,7 +1030,6 @@ public class PEmbroiderWriter {
 			        int section = 0;
 			        int flag = -1;
 
-			        int mode;
 			        int adjust_x = (int) (left + cx);
 			        int adjust_y = (int) (bottom + cy);
 			        
@@ -1021,48 +1062,39 @@ public class PEmbroiderWriter {
 	                section++;
 	                segment.clear();
                     
-			        for (int i = 0, ie = stitches.size(); i < ie; i++) {
-			        	int thisColor = colors.get(i);
-			        	mode = STITCH & COMMAND_MASK;
-			        	if (i > 0 && !colors.get(i-1).equals(thisColor)) {	
-			        		mode = COLOR_CHANGE & COMMAND_MASK;
+			        // each segment is either stitches (flag 0) or a jump (flag 1)
+			        int i = 0;
+			        while (i < stitches.size()) {
+			        	if (i > 0 && !colors.get(i).equals(colors.get(i-1))) {
+		                    colorCode = find_color(colors.get(i));
+		                    colorlog.add(section);
+		                    colorlog.add(colorCode);
 			        	}
-			            if ((mode != END) && (flag != -1)) {
-			            	writeInt16LE(0x8003);
-			            }
-			            switch (mode) {
-			                case COLOR_CHANGE:
-			                    colorCode = find_color(colors.get(i));
-			                    colorlog.add(section);
-			                    colorlog.add(colorCode);
-			                    flag = 1;
-			                    break;
-			                case STITCH:
-			                    while (i < ie && colors.get(i).equals(thisColor) ) {
-			                        lastx = stitches.get(i).x;
-			                        lasty = stitches.get(i).y;
-			                        x = lastx;
-			                        y = lasty;
-			                        segment.add((int) (x - adjust_x));
-			                        segment.add((int) (y - adjust_y));
-			                        i++;
-			                    }
-			                    i--;
-			                    flag = 0;
-			                    break;
-			            }
-			            if (segment.size() != 0) {
-			                writeInt16LE(flag);
+			        	if (startsPath(i,colors,jumps)) {
+			        		writeInt16LE(0x8003);
+			                writeInt16LE(1);
 			                writeInt16LE((short) colorCode);
-			                writeInt16LE((short) segment.size() / 2);
-			                for (Integer v : segment) {
-//			                	processing.core.PApplet.println(v);
-			                    writeInt16LE(v);
+			                writeInt16LE(2);
+			                for (int j = i-1; j <= i; j++) {
+			                	writeInt16LE((int) (stitches.get(j).x - adjust_x));
+			                	writeInt16LE((int) (stitches.get(j).y - adjust_y));
 			                }
 			                section++;
-			            } else {
-			                flag = -1;
-			            }
+			        	}
+			        	do {
+	                        segment.add((int) (stitches.get(i).x - adjust_x));
+	                        segment.add((int) (stitches.get(i).y - adjust_y));
+	                        i++;
+			        	}while (i < stitches.size() && colors.get(i).equals(colors.get(i-1)) && !startsPath(i,colors,jumps));
+			        	
+			        	writeInt16LE(0x8003);
+		                writeInt16LE(0);
+		                writeInt16LE((short) colorCode);
+		                writeInt16LE((short) segment.size() / 2);
+		                for (Integer v : segment) {
+		                    writeInt16LE(v);
+		                }
+		                section++;
 			            segment.clear();
 			        }
 			        int count = colorlog.size() / 2;
@@ -1160,13 +1192,12 @@ public class PEmbroiderWriter {
 			        writeInt16LE(0);//int numberOfMotifPatterns = readInt16LE();
 			        writeInt16LE(0);//int featherPatternCount = readInt16LE();
 			        ArrayList<Integer> chart = new ArrayList<Integer>();
-					int color_count = 1;
-					for (int i = 1; i < colors.size(); i++) {
-						if (!colors.get(i).equals(colors.get(i-1))) {
-							color_count ++;
+					for (int i = 0; i < colors.size(); i++) {
+						if (i == 0 || !colors.get(i).equals(colors.get(i-1))) {
+							chart.add(colors.get(i));
 						}
 					}
-			        writeInt16LE(color_count);//int numberOfColors = readInt16LE();
+			        writeInt16LE(chart.size());//int numberOfColors = readInt16LE();
 			        for (Integer t : chart) {
 			            write_pes_thread(t);
 			        }
@@ -1311,7 +1342,7 @@ public class PEmbroiderWriter {
 			        Object[] color_info = write_pec();
 			        write_pes_addendum(color_info);
 			        writeInt16LE(0x0000); //found v6, not 5,4
-
+			        stream.close();
 			    }
 			}; _BinWriter bin = new _BinWriter();
 			if (VERSION == 1) {
@@ -1339,6 +1370,9 @@ public class PEmbroiderWriter {
 	public static class XXX {
 		
 		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title) throws IOException {
+			write(name,bounds,stitches,colors,title,null);
+		}
+		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title, ArrayList<Boolean> jumps) throws IOException {
 
 			class _BinWriter{
 
@@ -1348,7 +1382,7 @@ public class PEmbroiderWriter {
 				Stack<ByteArrayOutputStream> streamStack;
 					
 				_BinWriter() throws IOException{
-					stream = new FileOutputStream(name+".xxx");
+					stream = open(name,"xxx");
 					original = stream;
 					streamStack = new Stack<>();
 				}
@@ -1377,7 +1411,7 @@ public class PEmbroiderWriter {
 						streamStack = new Stack<>();
 					}
 					streamStack.push(push);
-					
+					stream = push;
 				}
 			    private ByteArrayOutputStream pop() {
 			        ByteArrayOutputStream pop = streamStack.pop();
@@ -1399,7 +1433,7 @@ public class PEmbroiderWriter {
 			    public int tell() {
 			        return position;
 			    }
-			    public void write_xxx_header() throws IOException {
+			    public void write_xxx_header(int command_count) throws IOException {
 			        for (int i = 0, ie = 0x17; i < ie; i++) {
 			            writeInt8(0x00);
 			        }
@@ -1409,8 +1443,6 @@ public class PEmbroiderWriter {
 							color_count ++;
 						}
 					}
-					int command_count = stitches.size();
-
 			        writeInt32LE(command_count); //end is not a command.
 			        for (int i = 0, ie = 0x0C; i < ie; i++) {
 			            writeInt8(0x00);
@@ -1446,12 +1478,14 @@ public class PEmbroiderWriter {
 			        }
 			    }
 			    
-			    public void write_xxx_stitches() throws IOException {
+			    /** @return the number of commands written */
+			    public int write_xxx_stitches() throws IOException {
+			        int command_count = 0;
 			        double xx = 0, yy = 0;
 			        for (int i = 0, ie = stitches.size(); i < ie; i++) {
 			            int data = STITCH & COMMAND_MASK;
 						if (i > 0 && !colors.get(i).equals(colors.get(i-1))) {
-							data = TRIM & COMMAND_MASK;
+							data = COLOR_CHANGE & COMMAND_MASK;
 						}
 			            float x = stitches.get(i).x;
 			            float y = stitches.get(i).y;
@@ -1460,24 +1494,18 @@ public class PEmbroiderWriter {
 			            xx += dx;
 			            yy += dy;
 			            
-			            if (Math.abs(dx) > 120 || Math.abs(dy) > 120) {
-							int steps = Math.max(Math.abs(dx/120),Math.abs(dy/120))+1;
-							float inc = 1f/(float)steps;
-							int accx = 0;
-							int accy = 0;
-							int ddx = (int)Math.rint(dx * inc);
-							int ddy = (int)Math.rint(dy * inc);
-							for (int j = 0; j < steps-1; j++) {
-			                    writeInt8(0x7F);
-			                    writeInt8(0x01);
-								writeInt8(ddx);
-								writeInt8(-ddy);
-								accx += ddx;
-								accy += ddy;
-							}
-							dx -= accx;
-							dy -= accy;
-						}
+			            int[][] steps = splitMove(dx, dy, 120);
+			            boolean jump = startsPath(i,colors,jumps);
+			            for (int j = 0; j < (jump ? steps.length : steps.length-1); j++) {
+			            	writeInt8(0x7F);
+			            	writeInt8(0x01);
+			            	writeInt8(steps[j][0]);
+			            	writeInt8(-steps[j][1]);
+			            	command_count++;
+			            }
+			            dx = jump ? 0 : steps[steps.length-1][0];
+			            dy = jump ? 0 : steps[steps.length-1][1];
+			            command_count++;
 			            switch (data) {
 			                case STOP:
 			                case COLOR_CHANGE:
@@ -1485,6 +1513,9 @@ public class PEmbroiderWriter {
 			                    writeInt8(0x08);
 			                    writeInt8(dx);
 			                    writeInt8(-dy);
+			                    writeInt8(0); // stitch where the new color starts
+			                    writeInt8(0);
+			                    command_count++;
 			                    continue;
 			                case END:
 			                    break;
@@ -1515,6 +1546,7 @@ public class PEmbroiderWriter {
 			            }
 			            break;
 			        }
+			        return command_count;
 			    }
 			    
 			    public void write_xxx_colors() throws IOException {
@@ -1543,11 +1575,19 @@ public class PEmbroiderWriter {
 			    }
 			    
 				public void write_file() throws IOException {
-			        write_xxx_header();
+			        // the header has the number of commands, so encode those first
+			        ByteArrayOutputStream commands = new ByteArrayOutputStream();
+			        stream = commands;
+			        int command_count = write_xxx_stitches();
+			        stream = original;
+			        position = 0;
+			        
+			        write_xxx_header(command_count);
 			        
 			        space_holder(4); //place_holder_for_end_of_stitches
 
-			        write_xxx_stitches();
+			        stream.write(commands.toByteArray());
+			        position += commands.size();
 			        
 			        writeSpaceHolder32LE(tell());
 			        writeInt8(0x7F);
@@ -1579,6 +1619,9 @@ public class PEmbroiderWriter {
 	    static final int PEC_ICON_HEIGHT = 38;
 
 	    public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title) throws IOException {
+	    	write(name,bounds,stitches,colors,title,null);
+	    }
+	    public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title, ArrayList<Boolean> jumps) throws IOException {
 
 			class _BinWriter{
 				int position = 0;
@@ -1587,7 +1630,7 @@ public class PEmbroiderWriter {
 				Stack<ByteArrayOutputStream> streamStack;
 					
 				_BinWriter() throws IOException{
-					stream = new FileOutputStream(name+".pec");
+					stream = open(name,"pec");
 					original = stream;
 					streamStack = new Stack<>();
 				}
@@ -1679,7 +1722,7 @@ public class PEmbroiderWriter {
 			    
 			    public void write_pec_header() throws IOException {
 			        String name = title;
-			        name = name.substring(0, 8);
+			        name = name.substring(0, Math.min(8, name.length()));
 			        write(String.format(Locale.ENGLISH, "LA:%-16s\r", name).getBytes());
 			        for (int i = 0; i < 12; i++) {
 			            writeInt8(0x20);
@@ -1801,7 +1844,6 @@ public class PEmbroiderWriter {
 			        boolean color_two = true;
 
 			        int dx, dy;
-			        boolean jumping = false;
 			        double xx = 0, yy = 0;
 
 			        for (int i = 0, ie = stitches.size(); i < ie; i++) {
@@ -1822,10 +1864,11 @@ public class PEmbroiderWriter {
 			            xx += dx;
 			            yy += dy;
 
-			            if ((jumping) && (dx != 0) && (dy != 0)) {
-			            	writeInt8((byte) 0x00);
-			            	writeInt8((byte) 0x00);
-			            	jumping = false;
+			            if (startsPath(i,colors,jumps)) {
+			            	writeInt16BE(encode_long_form(dx) | (TRIM_CODE << 8));
+			            	writeInt16BE(encode_long_form(dy) | (TRIM_CODE << 8));
+			            	dx = 0;
+			            	dy = 0;
 			            }
 			            if (dx < 63 && dx > -64 && dy < 63 && dy > -64) {
 			            	writeInt8(dx & MASK_07_BIT);
@@ -1972,7 +2015,7 @@ public class PEmbroiderWriter {
 	    	int b0 = c & 255;
 	    	float md = 195076;
 	    	int mi = 0;
-	    	for (int i = 0; i < 78; i++) {
+	    	for (int i = 0; i <= 78; i++) {
 	    		int cc = get_thread_color(i);
 		    	int r = (cc >> 16) & 255;
 		    	int g = (cc >> 8) & 255;
@@ -1987,6 +2030,9 @@ public class PEmbroiderWriter {
 	    }
 	    
 	    public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title) throws IOException {
+	    	write(name,bounds,stitches,colors,title,null);
+	    }
+	    public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title, ArrayList<Boolean> jumps) throws IOException {
 
 			class _BinWriter{
 
@@ -1994,7 +2040,7 @@ public class PEmbroiderWriter {
 
 
 				_BinWriter() throws IOException{
-					stream = new FileOutputStream(name+".jef");
+					stream = open(name,"jef");
 				}
 
 				public void writeInt8(int value) throws IOException {
@@ -2027,10 +2073,8 @@ public class PEmbroiderWriter {
 			    	}
 			    }
 				public void write_file() throws IOException {
-					boolean trims = true;
-
 					Date date = new Date();
-					String date_string = new SimpleDateFormat("yyyyMMddHHmmss").format(date);
+					String date_string = new SimpleDateFormat("yyyyMMddHHmmss", Locale.ROOT).format(date);
 
 					int color_count = 1;
 					for (int i = 1; i < colors.size(); i++) {
@@ -2047,15 +2091,13 @@ public class PEmbroiderWriter {
 					writeInt8(0x00);
 					writeInt32LE(color_count);
 
-					int command_count = 1; // 1 command for END;
-					for (int i = 0, ie = stitches.size(); i < ie; i++) {
-						if (i > 0 && !colors.get(i).equals(colors.get(i-1))) {
-							command_count += 2;
-						}else {
-							command_count ++;
-						}
-					}
-					writeInt32LE(command_count);
+					// the header has the length of the commands (in units of 2 bytes), so encode those first
+					OutputStream file = stream;
+					ByteArrayOutputStream commands = new ByteArrayOutputStream();
+					stream = commands;
+					write_commands();
+					stream = file;
+					writeInt32LE(commands.size()/2);
 
 					int design_width = (int) (bounds[2] - bounds[0]);
 					int design_height = (int) (bounds[3] - bounds[1]);
@@ -2105,6 +2147,12 @@ public class PEmbroiderWriter {
 						writeInt32LE(0x0D);
 					}
 
+					stream.write(commands.toByteArray());
+					stream.close();
+				}
+				
+				private void write_commands() throws IOException {
+					boolean trims = true;
 					double xx = 0, yy = 0;
 					for (int i = 0, ie = stitches.size(); i < ie; i++) {
 						int data = STITCH & COMMAND_MASK;
@@ -2119,24 +2167,17 @@ public class PEmbroiderWriter {
 						xx += dx;
 						yy += dy;
 						
-						if (Math.abs(dx) > 100 || Math.abs(dy) > 100) {
-							int steps = Math.max(Math.abs(dx/100),Math.abs(dy/100))+1;
-							float inc = 1f/(float)steps;
-							int accx = 0;
-							int accy = 0;
-							int ddx = (int)Math.rint(dx * inc);
-							int ddy = (int)Math.rint(dy * inc);
-							for (int j = 0; j < steps-1; j++) {
-								writeInt8(0x80);
-								writeInt8(0x02);
-								writeInt8(ddx);
-								writeInt8(-ddy);
-								accx += ddx;
-								accy += ddy;
-							}
-							dx -= accx;
-							dy -= accy;
+						int[][] steps = splitMove(dx, dy, 100);
+						boolean jump = startsPath(i,colors,jumps);
+						for (int j = 0; j < (jump ? steps.length : steps.length-1); j++) {
+							writeInt8(0x80);
+							writeInt8(0x02);
+							writeInt8(steps[j][0]);
+							writeInt8(-steps[j][1]);
 						}
+						dx = jump ? 0 : steps[steps.length-1][0];
+						dy = jump ? 0 : steps[steps.length-1][1];
+						
 						switch (data) {
 						case STITCH:
 							writeInt8(dx);
@@ -2148,6 +2189,8 @@ public class PEmbroiderWriter {
 							writeInt8(0x01);
 							writeInt8(dx);
 							writeInt8(-dy);
+							writeInt8(0); // stitch where the new color starts
+							writeInt8(0);
 							continue;
 						case JUMP:
 							writeInt8(0x80);
@@ -2170,7 +2213,6 @@ public class PEmbroiderWriter {
 					}
 					writeInt8(0x80);
 					writeInt8(0x10);
-					stream.close();
 				}
 
 			};_BinWriter bin = new _BinWriter();
@@ -2186,7 +2228,7 @@ public class PEmbroiderWriter {
 
 	public static class SVG {
 		public static String svgString(float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, ArrayList<Boolean> jumps) {
-			String svg = "<svg version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" width=\""+(bounds[2]-bounds[0])+"\" height=\""+(bounds[3]-bounds[1])+"\" viewBox=\""+bounds[0]+" "+bounds[1]+" "+(bounds[2]-bounds[0])+" "+(bounds[3]-bounds[1])+"\">";
+			StringBuilder svg = new StringBuilder("<svg version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" width=\""+(bounds[2]-bounds[0])+"\" height=\""+(bounds[3]-bounds[1])+"\" viewBox=\""+bounds[0]+" "+bounds[1]+" "+(bounds[2]-bounds[0])+" "+(bounds[3]-bounds[1])+"\">");
 			if (stitches.size() == 0) {
 				return svg+"</svg>";
 			}
@@ -2197,72 +2239,70 @@ public class PEmbroiderWriter {
 					int g = (colors.get(i) >> 8) & 0xFF;
 					int b = (colors.get(i)) & 0xFF;
 					if (i != 0) {
-						svg += "\"/>";
+						svg.append("\"/>");
 					}
-					svg += "<path fill=\"none\" stroke=\""+String.format("#%02x%02x%02x", r,g,b)+"\" d=\"M";
+					svg.append("<path fill=\"none\" stroke=\""+String.format("#%02x%02x%02x", r,g,b)+"\" d=\"M");
 				}else {
-					svg += " L";
+					svg.append(" L");
 				}
-				svg += String.format("%.3f,%.3f",stitches.get(i).x,stitches.get(i).y);
+				svg.append(String.format(Locale.ROOT,"%.3f,%.3f",stitches.get(i).x,stitches.get(i).y));
 				
 			}
 			
-			return svg+"\"/></svg>";
+			return svg.append("\"/></svg>").toString();
 			
 		}
 		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title, ArrayList<Boolean> jumps) throws IOException{
-			OutputStream stream = new FileOutputStream(name+".svg");
-			String svg = svgString(bounds,stitches,colors,jumps);
-//			System.out.println(svg);
-			stream.write(svg.getBytes());
+			OutputStream stream = open(name,"svg");
+			stream.write(svgString(bounds,stitches,colors,jumps).getBytes(StandardCharsets.UTF_8));
 			stream.close();
 
 		}
 	}
 	
 	public static class PDF{
+		/** The file should be encoded as ISO 8859-1, as the positions in it count one byte per character */
 		public static String pdfString(float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, ArrayList<Boolean> jumps) {
-			String pdf0 = "%PDF-1.1\n%%¥±ë\n1 0 obj\n<< /Type /Catalog\n/Pages 2 0 R\n>>endobj\n"
-			    + "2 0 obj\n<< /Type /Pages\n/Kids [3 0 R]\n/Count 1\n/MediaBox [0 0 "+(bounds[2]-bounds[0])+" "+(bounds[3]-bounds[1])+"]\n>>\nendobj\n"
-				+  "3 0 obj\n<< /Type /Page\n/Parent 2 0 R\n/Resources\n<< /Font\n<< /F1\n<< /Type /Font\n/Subtype /Type1\n/BaseFont /Times-Roman\n>>\n>>\n>>\n/Contents [";
-
-			String pdf = "";
-			int cnt = 4;
+			// one content stream for each path
+			ArrayList<StringBuilder> contents = new ArrayList<StringBuilder>();
 			for (int i = 0; i < stitches.size(); i++) {
 				boolean first = (i == 0 || (!colors.get(i).equals(colors.get(i-1))) || (jumps!=null && jumps.get(i)) );
 				if (first) {
 					float r = (float)((int)((colors.get(i) >> 16)&0xFF)*1f)/255f;
 					float g = (float)((int)((colors.get(i) >> 8)&0xFF)*1f)/255f;
 					float b = (float)((int)(colors.get(i)&0xFF)*1f)/255f;
-
-					if (i != 0) {
-						pdf += "\nS\nendstream\nendobj\n";
-					}
-					pdf += ""+(cnt)+" 0 obj \n<< /Length 0 >>\n stream \n /DeviceRGB CS \n"+String.format("%.2f %.2f %.2f", r,g,b)+" SC\n";
-					pdf0 += ""+(cnt)+" 0 R ";
-					cnt ++;
+					contents.add(new StringBuilder("/DeviceRGB CS \n"+String.format(Locale.ROOT,"%.2f %.2f %.2f", r,g,b)+" SC\n"));
 				}
-				pdf += String.format("%.3f %.3f",stitches.get(i).x-bounds[0],bounds[3]-stitches.get(i).y);
-				if (first) {
-					pdf += " m ";
-				}else {
-					pdf += " l ";
-				}
+				contents.get(contents.size()-1).append(String.format(Locale.ROOT,"%.3f %.3f",stitches.get(i).x-bounds[0],bounds[3]-stitches.get(i).y)).append(first ? " m " : " l ");
 			}
-			if (stitches.size()>0) {
-				pdf +=  "\nS\nendstream\nendobj\n";
-			}
-			pdf0 += "]\n>>\nendobj\n";
-			pdf += "\ntrailer\n<< /Root 1 0 R \n /Size 0\n >>startxref\n\n%%EOF\n";
 			
-			return pdf0+pdf;
+			ArrayList<String> objects = new ArrayList<String>(); // numbered from 1
+			objects.add("<< /Type /Catalog\n/Pages 2 0 R\n>>");
+			objects.add("<< /Type /Pages\n/Kids [3 0 R]\n/Count 1\n/MediaBox [0 0 "+(bounds[2]-bounds[0])+" "+(bounds[3]-bounds[1])+"]\n>>");
+			StringBuilder page = new StringBuilder("<< /Type /Page\n/Parent 2 0 R\n/Resources\n<< /Font\n<< /F1\n<< /Type /Font\n/Subtype /Type1\n/BaseFont /Times-Roman\n>>\n>>\n>>\n/Contents [");
+			for (int i = 0; i < contents.size(); i++) {
+				page.append((4+i)+" 0 R ");
+			}
+			objects.add(page.append("]\n>>").toString());
+			for (StringBuilder content : contents) {
+				content.append("\nS");
+				objects.add("<< /Length "+content.length()+" >>\nstream\n"+content+"\nendstream");
+			}
+
+			StringBuilder pdf = new StringBuilder("%PDF-1.1\n%\u00a5\u00b1\u00eb\u00bf\n"); // the odd characters show that it's not plain text
+			StringBuilder xref = new StringBuilder("xref\n0 "+(objects.size()+1)+"\n0000000000 65535 f \n");
+			for (int i = 0; i < objects.size(); i++) {
+				xref.append(String.format(Locale.ROOT,"%010d 00000 n \n",pdf.length()));
+				pdf.append((i+1)+" 0 obj\n").append(objects.get(i)).append("\nendobj\n");
+			}
+			int start = pdf.length();
+			pdf.append(xref).append("trailer\n<< /Root 1 0 R\n/Size "+(objects.size()+1)+"\n>>\nstartxref\n"+start+"\n%%EOF\n");
+			return pdf.toString();
 			
 		}
 		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String titles, ArrayList<Boolean> jumps) throws IOException{
-			OutputStream stream = new FileOutputStream(name+".pdf");
-			String pdf = pdfString(bounds,stitches,colors,jumps);
-//			System.out.println(svg);
-			stream.write(pdf.getBytes());
+			OutputStream stream = open(name,"pdf");
+			stream.write(pdfString(bounds,stitches,colors,jumps).getBytes(StandardCharsets.ISO_8859_1));
 			stream.close();
 		}
 		
@@ -2270,23 +2310,31 @@ public class PEmbroiderWriter {
 	
 	public static class GCODE{
 		public static String gcodeString(float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors) {
-			String g = "M3\nS1000\nG21\n";
+			return gcodeString(bounds,stitches,colors,null);
+		}
+		public static String gcodeString(float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, ArrayList<Boolean> jumps) {
+			StringBuilder g = new StringBuilder("M3\nS1000\nG21\n");
 			for (int i = 0; i < stitches.size(); i++) {
-				boolean first = (i == 0 || (!colors.get(i).equals(colors.get(i-1))));
+				boolean first = (i == 0 || (!colors.get(i).equals(colors.get(i-1))) || startsPath(i,colors,jumps));
+				String xy = String.format(Locale.ROOT,"X%.1f Y%.1f",stitches.get(i).x,-stitches.get(i).y);
 				if (first) {
-					g += "G0 "+String.format("X%.1f Y%.1f",stitches.get(i).x,-stitches.get(i).y)+" Z5\n";
+					if (i > 0) {
+						g.append("G0 Z5\n"); // lift before moving away
+					}
+					g.append("G0 "+xy+" Z5\n");
 				}
-				g += "G1 "+String.format("X%.1f Y%.1f",stitches.get(i).x,-stitches.get(i).y)+" Z-1 F100\n";
+				g.append("G1 "+xy+" Z-1 F100\n");
 			}
-			g += "G0 Z5\nM5\nM2";
-			return g;
+			g.append("G0 Z5\nM5\nM2");
+			return g.toString();
 			
 		}
 		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title) throws IOException{
-			OutputStream stream = new FileOutputStream(name+".gcode");
-			String g = gcodeString(bounds,stitches,colors);
-//			System.out.println(svg);
-			stream.write(g.getBytes());
+			write(name,bounds,stitches,colors,title,null);
+		}
+		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title, ArrayList<Boolean> jumps) throws IOException{
+			OutputStream stream = open(name,"gcode");
+			stream.write(gcodeString(bounds,stitches,colors,jumps).getBytes(StandardCharsets.UTF_8));
 			stream.close();
 		}
 	}
@@ -2294,27 +2342,36 @@ public class PEmbroiderWriter {
 	
 	public static class TSV{
 		public static String tsvString(float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors) {
-			String tsv = "";
-			tsv += "XMIN\t"+bounds[0]+"\n";
-			tsv += "YMIN\t"+bounds[1]+"\n";
-			tsv += "XMAX\t"+bounds[2]+"\n";
-			tsv += "YMAX\t"+bounds[3]+"\n";
+			return tsvString(bounds,stitches,colors,null);
+		}
+		/** With jumps, a path that isn't connected to the last one starts with a JUMP row, followed by a STITCH row at the same place */
+		public static String tsvString(float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, ArrayList<Boolean> jumps) {
+			StringBuilder tsv = new StringBuilder();
+			tsv.append("XMIN\t"+bounds[0]+"\n");
+			tsv.append("YMIN\t"+bounds[1]+"\n");
+			tsv.append("XMAX\t"+bounds[2]+"\n");
+			tsv.append("YMAX\t"+bounds[3]+"\n");
 			for (int i = 0; i < stitches.size(); i++) {
 				if (i == 0 || (!colors.get(i).equals(colors.get(i-1)))) {
 					int r = (colors.get(i) >> 16) & 0xFF;
 					int g = (colors.get(i) >> 8) & 0xFF;
 					int b = (colors.get(i)) & 0xFF;
-					tsv += "COLOR\t"+String.format("#%02x%02x%02x", r,g,b)+"\n";
+					tsv.append("COLOR\t"+String.format("#%02x%02x%02x", r,g,b)+"\n");
 				}
-				tsv += "STITCH\t"+String.format("%.3f\t%.3f",stitches.get(i).x,stitches.get(i).y)+"\n";
+				String xy = String.format(Locale.ROOT,"%.3f\t%.3f",stitches.get(i).x,stitches.get(i).y);
+				if (startsPath(i,colors,jumps)) {
+					tsv.append("JUMP\t"+xy+"\n");
+				}
+				tsv.append("STITCH\t"+xy+"\n");
 			}
-			return tsv+"";
+			return tsv.toString();
 		}
 		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title) throws IOException{
-			OutputStream stream = new FileOutputStream(name+".tsv");
-			String tsv = tsvString(bounds,stitches,colors);
-//			System.out.println(svg);
-			stream.write(tsv.getBytes());
+			write(name,bounds,stitches,colors,title,null);
+		}
+		public static void write(String name, float[] bounds, ArrayList<PVector> stitches, ArrayList<Integer> colors, String title, ArrayList<Boolean> jumps) throws IOException{
+			OutputStream stream = open(name,"tsv");
+			stream.write(tsvString(bounds,stitches,colors,jumps).getBytes(StandardCharsets.UTF_8));
 			stream.close();
 		}
 	}
@@ -2323,16 +2380,34 @@ public class PEmbroiderWriter {
 	public static void write(String filename, ArrayList<ArrayList<PVector>> polylines, ArrayList<Integer> colors, int width, int height){
 		write(filename,polylines,colors,width,height,false);
 	}
+	/** Write a design to a file
+	 *  @param filename   path of the file. The format is inferred from the extension
+	 *  @param polylines  the paths to stitch
+	 *  @param colors     the color of each path (0xRRGGBB)
+	 *  @param width      width of the design
+	 *  @param height     height of the design
+	 *  @param noConnect  whether to jump between paths, rather than connect them with a stitch.
+	 *                    DST always jumps, and VP3 always connects
+	 *  @throws IllegalArgumentException  if the format isn't supported
+	 *  @throws UncheckedIOException      if the file can't be written
+	 */
 	public static void write(String filename, ArrayList<ArrayList<PVector>> polylines, ArrayList<Integer> colors, int width, int height, boolean noConnect){
 		System.out.println(filename);
-		boolean isCustomMatrix = true;
-		boolean isCustomBounds = true;
-		boolean isCustomTitle = true;
 		
-		if (TRANSFORM == null) {
-			isCustomMatrix = false;
-			TRANSFORM = new processing.core.PMatrix2D();
-			TRANSFORM.translate(-width/2, -height/2);	
+		String basename = filename.substring(Math.max(filename.lastIndexOf('/'),filename.lastIndexOf('\\'))+1);
+		int dot = basename.lastIndexOf('.');
+		String extension = dot == -1 ? "" : basename.substring(dot+1).toUpperCase(Locale.ROOT);
+		if (dot != -1) {
+			basename = basename.substring(0,dot);
+		}
+		System.out.println(logPrefix+"BASENAME :"+basename);
+		System.out.println(logPrefix+"EXTENSION:"+extension);
+		
+		// the static fields are optional settings: don't store the defaults there, as that would affect later exports
+		processing.core.PMatrix2D transform = TRANSFORM;
+		if (transform == null) {
+			transform = new processing.core.PMatrix2D();
+			transform.translate(-width/2, -height/2);	
 		}
 		
 		ArrayList<PVector> stitches = new ArrayList<PVector>();
@@ -2340,77 +2415,54 @@ public class PEmbroiderWriter {
 		ArrayList<Boolean> jumps = new ArrayList<Boolean>();
 		for (int i = 0; i < polylines.size(); i++) {
 			for (int j = 0; j < polylines.get(i).size(); j++) {
-				PVector p = TRANSFORM.mult(polylines.get(i).get(j).copy(),null);
+				PVector p = transform.mult(polylines.get(i).get(j).copy(),null);
 				stitches.add(p);
 				flatColors.add(colors.get(i));
 				jumps.add(j==0);
 			}
 		}
 
-		if (BOUNDS == null) {
-			isCustomBounds = false;
-			PVector TL = TRANSFORM.mult(new PVector(0,0),null);
-			PVector BR = TRANSFORM.mult(new PVector(width,height),null);
-			BOUNDS = new float[] {TL.x,TL.y,BR.x,BR.y};
+		float[] bounds = BOUNDS;
+		if (bounds == null) {
+			bounds = new float[] {Float.POSITIVE_INFINITY,Float.POSITIVE_INFINITY,Float.NEGATIVE_INFINITY,Float.NEGATIVE_INFINITY};
+			for (int i = 0; i < 4; i++) {
+				PVector corner = transform.mult(new PVector(i%2 == 0 ? 0 : width,i/2 == 0 ? 0 : height),null);
+				bounds[0] = Math.min(bounds[0],corner.x);
+				bounds[1] = Math.min(bounds[1],corner.y);
+				bounds[2] = Math.max(bounds[2],corner.x);
+				bounds[3] = Math.max(bounds[3],corner.y);
+			}
 		}
 		
-		String[] tokens = filename.split("\\.(?=[^\\.]+$)");
-		System.out.println(logPrefix+"BASENAME :"+tokens[0]);
-		System.out.println(logPrefix+"EXTENSION:"+tokens[1]);
+		String title = TITLE == null ? basename : TITLE;
+		System.out.println(title);
+		title = title.substring(0, Math.min(8, title.length()));
 		
-		if (TITLE == null) {
-			isCustomTitle = false;
-			String[] strs = tokens[0].split("/|\\\\");
-        	TITLE = strs[strs.length-1];
-		}
-		System.out.println(TITLE);
-        TITLE = TITLE.substring(0, Math.min(8, TITLE.length()));
-        
+		ArrayList<Boolean> breaks = noConnect ? jumps : null;
 		try {
-			if       (tokens[1].equalsIgnoreCase("DST")) {
-				DST.write(tokens[0], BOUNDS, stitches, flatColors,TITLE,jumps);
-			}else if (tokens[1].equalsIgnoreCase("EXP")) {
-				EXP.write(tokens[0], BOUNDS, stitches, flatColors,TITLE);
-			}else if (tokens[1].equalsIgnoreCase("VP3")) {
-				VP3.write(tokens[0], BOUNDS, stitches, flatColors,TITLE);
-			}else if (tokens[1].equalsIgnoreCase("PEC")) {
-				PEC.write(tokens[0], BOUNDS, stitches, flatColors,TITLE);
-			}else if (tokens[1].equalsIgnoreCase("PES")) {
-				PES.write(tokens[0], BOUNDS, stitches, flatColors,TITLE,jumps);
-			}else if (tokens[1].equalsIgnoreCase("JEF")) {
-				JEF.write(tokens[0], BOUNDS, stitches, flatColors,TITLE);
-			}else if (tokens[1].equalsIgnoreCase("XXX")) {
-				XXX.write(tokens[0], BOUNDS, stitches, flatColors,TITLE);
-			}else if (tokens[1].equalsIgnoreCase("SVG")) {
-				SVG.write(tokens[0], BOUNDS, stitches, flatColors,TITLE,noConnect?jumps:null);
-			}else if (tokens[1].equalsIgnoreCase("PDF")) {
-				PDF.write(tokens[0], BOUNDS, stitches, flatColors,TITLE,noConnect?jumps:null);	
-			}else if (tokens[1].equalsIgnoreCase("TSV")) {
-				TSV.write(tokens[0], BOUNDS, stitches, flatColors,TITLE);	
-			}else if (tokens[1].equalsIgnoreCase("GCODE")) {
-				GCODE.write(tokens[0], BOUNDS, stitches, flatColors,TITLE);	
-			}else {
-				System.out.println(logPrefix+"Unsupported format. Try dst, exp, pdf, pec, pes, svg, tsv, vp3, xxx, or gcode.");
-				throw new IOException("Unimplemented");
+			switch (extension) {
+			case "DST":   DST.write(filename, bounds, stitches, flatColors, title, jumps); break;
+			case "EXP":   EXP.write(filename, bounds, stitches, flatColors, title, breaks); break;
+			case "VP3":   VP3.write(filename, bounds, stitches, flatColors, title); break;
+			case "PEC":   PEC.write(filename, bounds, stitches, flatColors, title, breaks); break;
+			case "PES":   PES.write(filename, bounds, stitches, flatColors, title, breaks); break;
+			case "JEF":   JEF.write(filename, bounds, stitches, flatColors, title, breaks); break;
+			case "XXX":   XXX.write(filename, bounds, stitches, flatColors, title, breaks); break;
+			case "SVG":   SVG.write(filename, bounds, stitches, flatColors, title, breaks); break;
+			case "PDF":   PDF.write(filename, bounds, stitches, flatColors, title, breaks); break;
+			case "TSV":   TSV.write(filename, bounds, stitches, flatColors, title, breaks); break;
+			case "GCODE": GCODE.write(filename, bounds, stitches, flatColors, title, breaks); break;
+			default:
+				throw new IllegalArgumentException("Can't tell the format of \""+filename+"\" from its extension. Try dst, exp, jef, pdf, pec, pes, svg, tsv, vp3, xxx, or gcode.");
 			}
 			System.out.println(logPrefix+"Written!");
 		}catch(IOException e) {
-			System.out.println(logPrefix+" IO Error.");
-		}
-		
-		if (!isCustomMatrix) {
-			TRANSFORM = null;
-		}
-		if (!isCustomBounds) {
-			BOUNDS = null;
-		}
-		if (!isCustomTitle) {
-			TITLE = null;
+			throw new UncheckedIOException(logPrefix+"Could not write "+filename,e);
 		}
 	}
 	
 	public static void write(PEmbroiderGraphics E) {
-		write((PATH != null) ? PATH : E.path, E.polylines, E.colors, E.width, E.height);
+		write((PATH != null) ? PATH : E.path, E.polylines, E.colors, E.width, E.height, E.NO_CONNECT);
 	}
 
 }

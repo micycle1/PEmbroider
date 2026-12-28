@@ -390,4 +390,11 @@ class PEmbroiderGraphicsTest {
 		assertTrue(failed[0]);
 		assertFalse(failing.NO_RESAMPLE);
 	}
+
+	// ---- 5 spine hatching
+
+	@Test
+	void spineHatchingUsesTheNewestGraphics() {
+		assertSame(e, PEmbroiderHatchSpine.G);
+	}
 }

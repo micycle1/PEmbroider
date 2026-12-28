@@ -671,7 +671,7 @@ Check if a point is inside a polygon.
 |---|---|
 |`p`|```the point in question ```|
 |`poly`|```the polygon ```|
-|`trials`|```try a couple times to be sure, otherwise we might encounter degenerate cases ```|
+|`trials`|```not used any more, as the result is now exact ```|
 
 
 **return** `true means inside, false means outside `
@@ -1052,7 +1052,7 @@ Hatch a polygon with custom vector field The vector frontend to customField
 |`poly`|```the polygon ```|
 |`vf`|```the vector field ```|
 |`d`|```hatch spacing ```|
-|`len`|```the length of a step when walking the vector field ```|
+|`len`|```not used: the length of each step is that of the field's vector at that point ```|
 |`maxIter`|```maximum number of iterations (i.e. seeds to begin walking from). if the shape of polygon is weird, more seeds is needed to reach all the corners ```|
 
 

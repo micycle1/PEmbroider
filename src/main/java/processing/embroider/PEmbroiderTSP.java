@@ -58,7 +58,7 @@ public class PEmbroiderTSP {
 		
 
 		while (edges.size() < polylines.size()-1){
-			int minI = 0;
+			int minI = -1;
 			float minD = Float.POSITIVE_INFINITY;
 			boolean minR = false;
 			PVector minP = new PVector();
@@ -70,7 +70,7 @@ public class PEmbroiderTSP {
 				PVector q0 = polylines.get(i).get(0);
 				PVector q1 = polylines.get(i).get(polylines.get(i).size()-1);
 				float d0 = q0.dist(p);
-				if (d0 < minD){
+				if (minI == -1 || d0 < minD){
 					minI = i;
 					minD = d0;
 					minR = false;
@@ -105,6 +105,12 @@ public class PEmbroiderTSP {
 	}
 
 
+	/** Whether the bounding boxes of two edges overlap. Most don't, and this is much faster than looking for the intersection */
+	private static boolean mayCross(Edge e0, Edge e1) {
+		return Math.min(e0.p0.x,e0.p1.x) <= Math.max(e1.p0.x,e1.p1.x) && Math.min(e1.p0.x,e1.p1.x) <= Math.max(e0.p0.x,e0.p1.x)
+			&& Math.min(e0.p0.y,e0.p1.y) <= Math.max(e1.p0.y,e1.p1.y) && Math.min(e1.p0.y,e1.p1.y) <= Math.max(e0.p0.y,e0.p1.y);
+	}
+
 	public static void opt2(ArrayList<Edge> edges, int maxIter){
 		int it = 0;
 		while (it < maxIter){
@@ -114,8 +120,7 @@ public class PEmbroiderTSP {
 				for (int j = i+1; j < edges.size(); j++){
 					Edge e0 = edges.get(i);
 					Edge e1 = edges.get(j);
-					PVector o = PEmbroiderGraphics.segmentIntersect3D( e0.p0, e0.p1,e1.p0, e1.p1);
-					if (o != null){
+					if (mayCross(e0,e1) && PEmbroiderGraphics.segmentIntersect3D( e0.p0, e0.p1,e1.p0, e1.p1) != null){
 						Edge f0 = new Edge();
 						Edge f1 = new Edge();
 
@@ -176,45 +181,82 @@ public class PEmbroiderTSP {
 		return solve(polylines,5,999);
 	}
 	
+	/** Order polylines to shorten the connections between them. Empty polylines are left out.
+	 *  The input is not modified: polylines that should be stitched backwards are returned as reversed copies.
+	 *  
+	 *  @param polylines the polylines
+	 *  @param trials    number of starting points to try. With 0, the order is not changed
+	 *  @param maxIter   maximum number of iterations to run 2-Opt
+	 *  @return          every non-empty polyline, in the new order
+	 */
 	public static ArrayList<ArrayList<PVector>> solve(ArrayList<ArrayList<PVector>> polylines, int trials, int maxIter) {
-
-		if (polylines.size() < 2) {
-			return polylines;
+		ArrayList<ArrayList<PVector>> result = new ArrayList<ArrayList<PVector>>();
+		for (Visit v : findRoute(polylines,trials,maxIter)) {
+			result.add(v.apply(polylines));
 		}
+		return result;
+	}
+	
+	/** A polyline's place in the route: which one it is, and whether it is stitched backwards */
+	static class Visit{
+		final int index;
+		final boolean reversed;
+		Visit(int _index, boolean _reversed){
+			index = _index;
+			reversed = _reversed;
+		}
+		ArrayList<PVector> apply(ArrayList<ArrayList<PVector>> polylines) {
+			ArrayList<PVector> p = polylines.get(index);
+			if (reversed) {
+				p = new ArrayList<PVector>(p);
+				Collections.reverse(p);
+			}
+			return p;
+		}
+	}
+	
+	/** Same as solve(3), but returns indices, so that data that belongs to the polylines can be reordered too */
+	static ArrayList<Visit> findRoute(ArrayList<ArrayList<PVector>> polylines, int trials, int maxIter) {
+
+		ArrayList<Visit> route = new ArrayList<Visit>();
 		ArrayList<ArrayList<PVector>> polylines2 = new ArrayList<ArrayList<PVector>>();
-		ArrayList<ArrayList<PVector>> polylines3 = new ArrayList<ArrayList<PVector>>();
+		ArrayList<Integer> indices = new ArrayList<Integer>();
 		for (int i = 0; i < polylines.size(); i++) {
 			if (polylines.get(i).size() > 0) {
 				polylines2.add(polylines.get(i));
+				indices.add(i);
 			}
+		}
+		if (polylines2.size() < 2 || trials <= 0) {
+			for (int i : indices) {
+				route.add(new Visit(i,false));
+			}
+			return route;
 		}
 		log("Input:"+sumLengthPolylines(polylines2));
 		
-		float minL = Float.POSITIVE_INFINITY;
-		ArrayList<Edge> minE = new ArrayList<Edge>();
-		for (int i = 0; i < trials; i++) {
-			int b = 0;
-			float ymin = Float.POSITIVE_INFINITY;
-			float xmin = Float.POSITIVE_INFINITY;
-			int yam = 0;
-			int xam = 0;
-			for (int ii = 0; ii < polylines2.size(); ii++) {
-				for (int j = 0; j < polylines2.get(ii).size(); j++) {
-					if (j != 0 && j != polylines.get(ii).size()-1) {
-						continue;
-					}
-					PVector p = polylines2.get(ii).get(j);
-					if (p.y < ymin) {
-						yam = ii;
-						ymin = p.y;
-					}
-					if (p.x < xmin) {
-						xam = ii;
-						xmin = p.x;
-					}
+		int yam = 0;
+		int xam = 0;
+		float ymin = Float.POSITIVE_INFINITY;
+		float xmin = Float.POSITIVE_INFINITY;
+		for (int i = 0; i < polylines2.size(); i++) {
+			ArrayList<PVector> poly = polylines2.get(i);
+			for (PVector p : new PVector[] {poly.get(0),poly.get(poly.size()-1)}) {
+				if (p.y < ymin) {
+					yam = i;
+					ymin = p.y;
+				}
+				if (p.x < xmin) {
+					xam = i;
+					xmin = p.x;
 				}
 			}
-			
+		}
+		
+		float minL = Float.POSITIVE_INFINITY;
+		ArrayList<Edge> minE = null;
+		for (int i = 0; i < trials; i++) {
+			int b = 0;
 			if (i == 0) {
 				b = 0;
 			}else if (i == 1) {
@@ -234,66 +276,20 @@ public class PEmbroiderTSP {
 			float l1 = sumLength(edges);
 
 			log("Trial:"+i+"\tNN:"+l0+"\t2-Opt:"+l1);
-			if (l1 < minL) {
+			if (minE == null || l1 < minL) {
 				minL = l1;
 				minE = edges;
 			}
 		}
 		log("Final:"+minL);
 
-		int next = -1;
-		int zero = -1;
-		boolean nr = false;
-		
-		while (minE.size()>0) {
-			boolean ok = false;
-			boolean end = false;
-			for (int i = minE.size()-1; i >= 0; i--) {
-
-				Edge e = minE.get(i);
-				if (next == -1 || e.i0 == next) {
-					ArrayList<PVector> p = polylines2.get(e.i0);
-					if (!e.r0) {
-						Collections.reverse(p);
-					}
-					ok = true;
-					end = true;
-					polylines3.add(p);
-					next = e.i1;
-					nr = e.r1;
-					if (zero == -1) {
-						zero = e.i0;
-					}
-					minE.remove(i);
-					break;
-				}
-				if (e.i1 == zero) {
-					ArrayList<PVector> p = polylines2.get(e.i0);
-					if (!e.r0) {
-						Collections.reverse(p);
-					}
-					ok = true;
-					polylines3.add(0,p);
-					zero = e.i0;
-					
-					minE.remove(i);
-				}
-			}
-			if (!ok) {
-				break;
-			}
-			if (!end) {
-				ArrayList<PVector> q = polylines2.get(next);
-				if (nr) {
-					Collections.reverse(q);
-				}
-				polylines3.add(q);
-			}
+		// NN and opt2 both keep the edges in the order that they are travelled.
+		// r0 and r1 are true at the end of a polyline, and false at its start
+		route.add(new Visit(indices.get(minE.get(0).i0),!minE.get(0).r0));
+		for (Edge e : minE) {
+			route.add(new Visit(indices.get(e.i1),e.r1));
 		}
-
-		
-		return polylines3;
-	
+		return route;
 	}
 
 }

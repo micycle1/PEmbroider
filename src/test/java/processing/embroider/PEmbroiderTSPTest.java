@@ -41,4 +41,30 @@ class PEmbroiderTSPTest {
 	void acceptsOnlyEmptyPaths() {
 		assertDoesNotThrow(() -> PEmbroiderTSP.solve(list(new ArrayList<>(), new ArrayList<>())));
 	}
+
+	// ---- 4.6 2-opt
+
+	private static PEmbroiderTSP.Edge edge(float x0, float y0, float x1, float y1) {
+		PEmbroiderTSP.Edge edge = new PEmbroiderTSP.Edge();
+		edge.p0 = new PVector(x0, y0);
+		edge.p1 = new PVector(x1, y1);
+		edge.d = edge.p0.dist(edge.p1);
+		return edge;
+	}
+
+	@Test
+	void crossingConnectionsAreUncrossed() {
+		ArrayList<PEmbroiderTSP.Edge> edges = list(edge(0, 0, 10, 10), edge(10, 0, 0, 10));
+		PEmbroiderTSP.opt2(edges, 99);
+		assertEquals(20, PEmbroiderTSP.sumLength(edges), 0.001f);
+	}
+
+	/** Swapping these forever would use up every iteration. */
+	@Test
+	void touchingConnectionsAreLeftAlone() {
+		ArrayList<PEmbroiderTSP.Edge> edges = list(edge(0, 0, 10, 0), edge(10, 0, 20, 0));
+		ArrayList<PEmbroiderTSP.Edge> before = new ArrayList<>(edges);
+		PEmbroiderTSP.opt2(edges, 1);
+		assertEquals(before, edges);
+	}
 }

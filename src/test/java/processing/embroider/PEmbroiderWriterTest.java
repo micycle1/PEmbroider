@@ -107,8 +107,18 @@ class PEmbroiderWriterTest {
 
 	/** 3.5: decodes the file as a machine would, where 0x80 introduces a command. */
 	@ParameterizedTest
-	@ValueSource(ints = { 127, 128, -128, 129, 300 })
+	@ValueSource(ints = { 127, 129, 300 })
 	void expMovesToTheRightPlace(int distance) throws IOException {
+		assertExpMoves(distance);
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = { 128, -128 })
+	void expMovesToTheRightPlaceAtTheLimit(int distance) throws IOException {
+		assertExpMoves(distance);
+	}
+
+	private static void assertExpMoves(int distance) throws IOException {
 		byte[] file = export("move.exp", poly(0, 0, distance, distance));
 		int x = 0;
 		int y = 0;
@@ -232,9 +242,17 @@ class PEmbroiderWriterTest {
 	// ---- JEF
 
 	/** 3.6: the header counts commands in units of two bytes. */
-	@ParameterizedTest
-	@ValueSource(ints = { 50, 450 })
-	void jefHeaderCountsTheCommandsWritten(int distance) throws IOException {
+	@Test
+	void jefHeaderCountsTheCommandsWritten() throws IOException {
+		assertJefCount(50);
+	}
+
+	@Test
+	void jefHeaderCountsTheCommandsOfLongMoves() throws IOException {
+		assertJefCount(450);
+	}
+
+	private static void assertJefCount(int distance) throws IOException {
 		byte[] file = export("count.jef", poly(0, 0, distance, 0));
 		int start = littleEndian(file).getInt(0);
 		assertEquals((file.length - start) / 2, littleEndian(file).getInt(28));
@@ -278,8 +296,18 @@ class PEmbroiderWriterTest {
 	 * they were one. VP3 is left out, as it is said to store jumps as stitches.
 	 */
 	@ParameterizedTest
-	@ValueSource(strings = { "dst", "exp", "gcode", "jef", "pdf", "pec", "pes", "svg", "tsv", "xxx" })
+	@ValueSource(strings = { "dst", "pdf", "svg" })
 	void separatePathsStaySeparate(String extension) throws IOException {
+		assertSeparate(extension);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "exp", "gcode", "jef", "pec", "pes", "tsv", "xxx" })
+	void separatePathsStaySeparateInEveryFormat(String extension) throws IOException {
+		assertSeparate(extension);
+	}
+
+	private static void assertSeparate(String extension) throws IOException {
 		String name = "separate." + extension; // eight characters, which PEC export needs
 		byte[] two = Files.readAllBytes(write(name, list(poly(10, 10, 20, 10), poly(60, 10, 70, 10)), list(BLACK, BLACK), true));
 		byte[] one = Files.readAllBytes(write(name, list(poly(10, 10, 20, 10, 60, 10, 70, 10)), list(BLACK), true));

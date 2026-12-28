@@ -75,6 +75,35 @@ class Isolated {
 				}
 			}
 		},
+		/** Random blobs, which can touch the edges of the image and have holes, in both satin modes. */
+		SATIN_OF_RANDOM_SHAPES {
+			@Override
+			void run() {
+				PEmbroiderGraphics e = TestApplet.embroidery();
+				for (int seed = 0; seed < 3000; seed++) {
+					java.util.Random random = new java.util.Random(seed);
+					PEmbroiderHatchSatin.Im shape = new PEmbroiderHatchSatin.Im(5 + random.nextInt(25), 5 + random.nextInt(25));
+					for (int i = random.nextInt(12); i >= 0; i--) {
+						int left = random.nextInt(shape.w);
+						int top = random.nextInt(shape.h);
+						int value = random.nextInt(4) == 0 ? 0 : 1;
+						int right = Math.min(shape.w, left + 1 + random.nextInt(15));
+						int bottom = Math.min(shape.h, top + 1 + random.nextInt(15));
+						for (int y = top; y < bottom; y++) {
+							for (int x = left; x < right; x++) {
+								shape.set(x, y, value);
+							}
+						}
+					}
+					PEmbroiderHatchSatin.bridgeHoles(shape);
+					for (int mode : new int[] { PEmbroiderGraphics.ZIGZAG, PEmbroiderGraphics.BOUSTROPHEDON }) {
+						e.satinMode(mode);
+						System.out.println("seed " + seed + ", mode " + mode);
+						PEmbroiderHatchSatin.satinStitchesMultiple(e, new PEmbroiderHatchSatin.Im(shape));
+					}
+				}
+			}
+		},
 		DENSE_ISOLINES {
 			@Override
 			void run() {
