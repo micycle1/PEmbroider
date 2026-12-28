@@ -5314,20 +5314,48 @@ public class PEmbroiderGraphics {
 		if (polylines.size() <= 2) {
 			return;
 		}
-		int idx0 = 0;
-		for (int i = 1; i <= polylines.size(); i++) {
-			if (i == polylines.size() || !colors.get(i).equals(colors.get(i-1))){
-				ArrayList<ArrayList<PVector>> p = new ArrayList<ArrayList<PVector>>(polylines.subList(idx0,i));
-				PApplet.println(p.size());
-				if (p.size() > 2) {
-					p = PEmbroiderTSP.solve(p,trials,maxIter);
+		optimizeFrom(0,trials,maxIter);
+	}
+	
+	/** Run TSP on each run of polylines of the same color, starting from a given polyline */
+	private void optimizeFrom(int start, int trials, int maxIter) {
+		int size = polylines.size();
+		ArrayList<PEmbroiderTSP.Visit> route = new ArrayList<PEmbroiderTSP.Visit>();
+		int idx0 = start;
+		for (int i = start+1; i <= size; i++) {
+			if (i == size || !colors.get(i).equals(colors.get(i-1))){
+				if (i-idx0 > 2) {
+					ArrayList<ArrayList<PVector>> p = new ArrayList<ArrayList<PVector>>(polylines.subList(idx0,i));
+					for (PEmbroiderTSP.Visit v : PEmbroiderTSP.findRoute(p,trials,maxIter)) {
+						route.add(new PEmbroiderTSP.Visit(idx0+v.index,v.reversed));
+					}
+				}else {
+					for (int j = idx0; j < i; j++) {
+						route.add(new PEmbroiderTSP.Visit(j,false));
+					}
 				}
-				PApplet.println(p.size());
-				polylines.subList(idx0,i).clear();
-				polylines.addAll(idx0,p);
 				idx0 = i;
 			}
 		}
+		reorderFrom(start,route);
+	}
+	
+	/** Replace the polylines from start onwards with those in the route, along with their colors and cull groups */
+	private void reorderFrom(int start, ArrayList<PEmbroiderTSP.Visit> route) {
+		ArrayList<ArrayList<PVector>> p = new ArrayList<ArrayList<PVector>>();
+		ArrayList<Integer> c = new ArrayList<Integer>();
+		ArrayList<Integer> g = new ArrayList<Integer>();
+		for (PEmbroiderTSP.Visit v : route) {
+			p.add(v.apply(polylines));
+			c.add(colors.get(v.index));
+			g.add(cullGroups.get(v.index));
+		}
+		polylines.subList(start,polylines.size()).clear();
+		polylines.addAll(p);
+		colors.subList(start,colors.size()).clear();
+		colors.addAll(c);
+		cullGroups.subList(start,cullGroups.size()).clear();
+		cullGroups.addAll(g);
 	}
 	 /**
 	  * Simplified version of optimize(2) where the trial and maxIter is picked for you
@@ -5373,32 +5401,13 @@ public class PEmbroiderGraphics {
 //			PApplet.println("!!!",optBlockIdx0,polylines.size(),p.size(),c.size());
 			ArrayList<Integer> indices = reorderColorMonteCarlo(p,c,8,optColor);
 
-
-			ArrayList<ArrayList<PVector>> p2 = new ArrayList<ArrayList<PVector>>();
-			ArrayList<Integer> c2 = new ArrayList<Integer>();
-			for (int i = 0; i < indices.size(); i++) {
-				p2.add(p.get(indices.get(i)));
-				c2.add(c.get(indices.get(i)));
+			ArrayList<PEmbroiderTSP.Visit> route = new ArrayList<PEmbroiderTSP.Visit>();
+			for (int i : indices) {
+				route.add(new PEmbroiderTSP.Visit(optBlockIdx0+i,false));
 			}
-			polylines.subList(optBlockIdx0,polylines.size()).clear();
-			polylines.addAll(optBlockIdx0,p2);
-			colors.subList(optBlockIdx0,colors.size()).clear();
-			colors.addAll(optBlockIdx0,c2);
+			reorderFrom(optBlockIdx0,route);
 		}
-		int idx0 = optBlockIdx0;
-		for (int i = optBlockIdx0+1; i <= polylines.size(); i++) {
-			if (i == polylines.size() || !colors.get(i).equals(colors.get(i-1))){
-				ArrayList<ArrayList<PVector>> p = new ArrayList<ArrayList<PVector>>(polylines.subList(idx0,i));
-				PApplet.println(p.size());
-				if (p.size() > 2) {
-					p = PEmbroiderTSP.solve(p,optBlockTrials,optBlockMaxIter);
-				}
-				PApplet.println(p.size());
-				polylines.subList(idx0,i).clear();
-				polylines.addAll(idx0,p);
-				idx0 = i;
-			}
-		}
+		optimizeFrom(optBlockIdx0,optBlockTrials,optBlockMaxIter);
 	}
 
 	 /**
@@ -5693,6 +5702,8 @@ public class PEmbroiderGraphics {
 		 }
 		 colors.add(currentStroke);
 		 polylines.add(poly2);
+		 cullGroups.add(currentCullGroup);
+		 currentCullGroup++;
 	 }
 	 
 	 public float getCurrentScale(float ang) {
