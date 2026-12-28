@@ -105,6 +105,12 @@ public class PEmbroiderTSP {
 	}
 
 
+	/** Whether the bounding boxes of two edges overlap. Most don't, and this is much faster than looking for the intersection */
+	private static boolean mayCross(Edge e0, Edge e1) {
+		return Math.min(e0.p0.x,e0.p1.x) <= Math.max(e1.p0.x,e1.p1.x) && Math.min(e1.p0.x,e1.p1.x) <= Math.max(e0.p0.x,e0.p1.x)
+			&& Math.min(e0.p0.y,e0.p1.y) <= Math.max(e1.p0.y,e1.p1.y) && Math.min(e1.p0.y,e1.p1.y) <= Math.max(e0.p0.y,e0.p1.y);
+	}
+
 	public static void opt2(ArrayList<Edge> edges, int maxIter){
 		int it = 0;
 		while (it < maxIter){
@@ -114,8 +120,7 @@ public class PEmbroiderTSP {
 				for (int j = i+1; j < edges.size(); j++){
 					Edge e0 = edges.get(i);
 					Edge e1 = edges.get(j);
-					PVector o = PEmbroiderGraphics.segmentIntersect3D( e0.p0, e0.p1,e1.p0, e1.p1);
-					if (o != null){
+					if (mayCross(e0,e1) && PEmbroiderGraphics.segmentIntersect3D( e0.p0, e0.p1,e1.p0, e1.p1) != null){
 						Edge f0 = new Edge();
 						Edge f1 = new Edge();
 
