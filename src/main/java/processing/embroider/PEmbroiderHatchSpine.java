@@ -584,7 +584,6 @@ public class PEmbroiderHatchSpine{
 		 for (int i = 0; i < P.size(); i++) {
 			 float x = P.get(i).x;
 			 float y = P.get(i).y;
-			 float[] ddt = Q.get(i)<0?dt:dt;
 //			 G.app.rect(x,y,2,2);
 			 ArrayList<PVector> poly = new ArrayList<PVector>();
 			 int hate = 0;
@@ -596,7 +595,7 @@ public class PEmbroiderHatchSpine{
 				 if (j >= 4) {
 					 try {
 	
-						 PVector u = new PVector(ddt[ii*w+jj]-ddt[ii*w+jj-1],ddt[ii*w+jj]-ddt[ii*w+jj-w]);
+						 PVector u = new PVector(dt[ii*w+jj]-dt[ii*w+jj-1],dt[ii*w+jj]-dt[ii*w+jj-w]);
 						 u.normalize();
 						 v= u.mult(2).mult(Q.get(i));
 					 }catch(Exception e) {

@@ -213,6 +213,7 @@ public class PEmbroiderGraphics {
 		colors = new ArrayList<Integer>();
 		cullGroups = new ArrayList<Integer>();
 		PEmbroiderHatchSatin.setGraphics(this);
+		PEmbroiderHatchSpine.setGraphics(this);
 		
 	}
 	public PEmbroiderGraphics(PApplet _app) {
