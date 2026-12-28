@@ -83,7 +83,7 @@ public class PContour{
     */
   public class Contour{
     /** Vertices */
-    public ArrayList<Point> points;
+    public List<Point> points;
     /** Unique ID, starts from 2 */
     public int id;
     /** ID of parent contour, 0 means top-level contour */
@@ -108,13 +108,13 @@ public class PContour{
    * @return      An array of contours found in the image.
    * @see         Contour
    */
-  public ArrayList<Contour> findContours(int[] F, int w, int h) {
+  public List<Contour> findContours(int[] F, int w, int h) {
     // Topological Structural Analysis of Digitized Binary Images by Border Following.
     // Suzuki, S. and Abe, K., CVGIP 30 1, pp 32-46 (1985)
     int nbd = 1;
     int lnbd = 1;
 
-    ArrayList<Contour> contours = new ArrayList<Contour>();
+    List<Contour> contours = new ArrayList<Contour>();
     
     // Without loss of generality, we assume that 0-pixels fill the frame 
     // of a binary picture
@@ -318,12 +318,12 @@ public class PContour{
    * @return           A simplified copy
    * @see              approxPolyDP
    */
-  public ArrayList<Point> approxPolySimple(ArrayList<Point> polyline){
+  public List<Point> approxPolySimple(List<Point> polyline){
     float epsilon = 0.1f;
     if (polyline.size() <= 2){
       return polyline;
     }
-    ArrayList<Point> ret = new ArrayList<Point>();
+    List<Point> ret = new ArrayList<Point>();
     ret.add(new Point(polyline.get(0)));
       
     for (int i = 1; i < polyline.size()-1; i++){
@@ -350,7 +350,7 @@ public class PContour{
    * @return           A simplified copy
    * @see              approxPolySimple
    */
-  public ArrayList<Point> approxPolyDP(ArrayList<Point> polyline, float epsilon){
+  public List<Point> approxPolyDP(List<Point> polyline, float epsilon){
     // https://en.wikipedia.org/wiki/Ramer–Douglas–Peucker_algorithm
     // David Douglas & Thomas Peucker, 
     // "Algorithms for the reduction of the number of points required to 
@@ -371,10 +371,10 @@ public class PContour{
         argmax = i;
       }  
     }
-    ArrayList<Point> ret = new ArrayList<Point>();
+    List<Point> ret = new ArrayList<Point>();
     if (dmax > epsilon){
-      ArrayList<Point> L = approxPolyDP(new ArrayList<Point>(polyline.subList(0,argmax+1)),epsilon);
-      ArrayList<Point> R = approxPolyDP(new ArrayList<Point>(polyline.subList(argmax,polyline.size())),epsilon);
+      List<Point> L = approxPolyDP(new ArrayList<Point>(polyline.subList(0,argmax+1)),epsilon);
+      List<Point> R = approxPolyDP(new ArrayList<Point>(polyline.subList(argmax,polyline.size())),epsilon);
       ret.addAll(L.subList(0,L.size()-1));
       ret.addAll(R);
     }else{

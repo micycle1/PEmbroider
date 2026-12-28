@@ -54,21 +54,21 @@ class DesignBehaviourTest {
 		CONCAVE(poly(40, 40, 160, 40, 160, 90, 95, 90, 95, 160, 40, 160)),
 		WITH_HOLE(squareAt(30, 30, 140), poly(70, 70, 70, 130, 130, 130, 130, 70));
 
-		final List<ArrayList<PVector>> outlines;
+		final List<List<PVector>> outlines;
 		private final Path2D area = new Path2D.Double(Path2D.WIND_EVEN_ODD);
 
 		@SafeVarargs
-		Shape(ArrayList<PVector>... outlines) {
+		Shape(List<PVector>... outlines) {
 			this.outlines = List.of(outlines);
-			for (ArrayList<PVector> outline : outlines) {
+			for (List<PVector> outline : outlines) {
 				area.moveTo(outline.get(0).x, outline.get(0).y);
 				outline.forEach(p -> area.lineTo(p.x, p.y));
 				area.closePath();
 			}
 		}
 
-		private static ArrayList<PVector> circle(float x, float y, float radius) {
-			ArrayList<PVector> circle = new ArrayList<>();
+		private static List<PVector> circle(float x, float y, float radius) {
+			List<PVector> circle = new ArrayList<>();
 			for (int i = 0; i < 32; i++) {
 				double angle = i * Math.PI / 16;
 				circle.add(new PVector(x + radius * (float) Math.cos(angle), y + radius * (float) Math.sin(angle)));
@@ -93,7 +93,7 @@ class DesignBehaviourTest {
 		/** How far outside the shape a point is, or a negative distance if it is inside. */
 		double distanceOutside(PVector p) {
 			double distance = Double.MAX_VALUE;
-			for (ArrayList<PVector> outline : outlines) {
+			for (List<PVector> outline : outlines) {
 				for (int i = 0; i < outline.size(); i++) {
 					distance = Math.min(distance, distance(p, outline.get(i), outline.get((i + 1) % outline.size())));
 				}
@@ -106,9 +106,9 @@ class DesignBehaviourTest {
 		return PEmbroiderGraphics.pointDistanceToSegment(p, from, to);
 	}
 
-	private static double distance(PVector p, List<ArrayList<PVector>> paths) {
+	private static double distance(PVector p, List<List<PVector>> paths) {
 		double distance = Double.MAX_VALUE;
-		for (ArrayList<PVector> path : paths) {
+		for (List<PVector> path : paths) {
 			for (int i = 1; i < path.size(); i++) {
 				distance = Math.min(distance, distance(p, path.get(i - 1), path.get(i)));
 			}
@@ -117,9 +117,9 @@ class DesignBehaviourTest {
 	}
 
 	/** Points along every path, close enough together to show where the thread goes. */
-	private static List<PVector> thread(List<ArrayList<PVector>> paths) {
+	private static List<PVector> thread(List<List<PVector>> paths) {
 		List<PVector> points = new ArrayList<>();
-		for (ArrayList<PVector> path : paths) {
+		for (List<PVector> path : paths) {
 			for (int i = 1; i < path.size(); i++) {
 				int n = 1 + (int) path.get(i - 1).dist(path.get(i));
 				for (int j = 0; j <= n; j++) {
@@ -130,9 +130,9 @@ class DesignBehaviourTest {
 		return points;
 	}
 
-	private static double length(List<ArrayList<PVector>> paths) {
+	private static double length(List<List<PVector>> paths) {
 		double length = 0;
-		for (ArrayList<PVector> path : paths) {
+		for (List<PVector> path : paths) {
 			for (int i = 1; i < path.size(); i++) {
 				length += path.get(i - 1).dist(path.get(i));
 			}
@@ -239,7 +239,7 @@ class DesignBehaviourTest {
 	}
 
 	private void assertNoVeryLongStitches() {
-		for (ArrayList<PVector> path : e.polylines) {
+		for (List<PVector> path : e.polylines) {
 			for (int i = 1; i < path.size(); i++) {
 				// a known bug allows stitches that are up to MIN_STITCH_LENGTH too long
 				float length = path.get(i - 1).dist(path.get(i));
@@ -272,7 +272,7 @@ class DesignBehaviourTest {
 		fill(Fill.PARALLEL, Shape.SQUARE);
 		double angle = Math.toRadians(degrees);
 		List<Double> offsets = new ArrayList<>();
-		for (ArrayList<PVector> path : e.polylines) {
+		for (List<PVector> path : e.polylines) {
 			PVector a = path.get(0);
 			PVector b = path.get(path.size() - 1);
 			// distance of each end from a line through the origin at that angle; y points down
@@ -291,7 +291,7 @@ class DesignBehaviourTest {
 	void parallelFillStaggersItsStitches() {
 		e.hatchAngleDeg(0);
 		fill(Fill.PARALLEL, Shape.SQUARE);
-		List<ArrayList<PVector>> rows = new ArrayList<>(e.polylines);
+		List<List<PVector>> rows = new ArrayList<>(e.polylines);
 		rows.sort(Comparator.comparing(row -> row.get(0).y));
 		assertTrue(rows.size() > 10);
 		for (int i = 1; i < rows.size(); i++) {
@@ -324,7 +324,7 @@ class DesignBehaviourTest {
 		for (PVector p : thread(e.polylines)) {
 			assertEquals(0, shape.distanceOutside(p), 1);
 		}
-		for (ArrayList<PVector> outline : shape.outlines) {
+		for (List<PVector> outline : shape.outlines) {
 			for (PVector corner : outline) {
 				assertEquals(0, distance(corner, e.polylines), 1, "corner " + corner);
 			}
@@ -432,7 +432,7 @@ class DesignBehaviourTest {
 	@Test
 	void bezierStartsAndEndsAtItsAnchors() {
 		e.bezier(20, 100, 60, 20, 140, 20, 180, 100);
-		ArrayList<PVector> path = e.polylines.get(0);
+		List<PVector> path = e.polylines.get(0);
 		assertEquals(0, path.get(0).dist(new PVector(20, 100)), 0.01);
 		assertEquals(0, path.get(path.size() - 1).dist(new PVector(180, 100)), 0.01);
 		assertEquals(0, distance(new PVector(100, 40), e.polylines), 1, "middle of the curve");
@@ -440,7 +440,7 @@ class DesignBehaviourTest {
 
 	@Test
 	void curvePassesThroughItsPoints() {
-		ArrayList<PVector> points = poly(20, 100, 50, 60, 90, 120, 130, 60, 160, 100, 180, 60);
+		List<PVector> points = poly(20, 100, 50, 60, 90, 120, 130, 60, 160, 100, 180, 60);
 		e.beginShape();
 		points.forEach(p -> e.curveVertex(p.x, p.y));
 		e.endShape();
@@ -534,11 +534,11 @@ class DesignBehaviourTest {
 		e.rect(20, 20, 100, 100);
 		e.fill(0, 0, 255);
 		e.rect(80, 80, 100, 100);
-		List<ArrayList<PVector>> top = withColor(BLUE);
+		List<List<PVector>> top = withColor(BLUE);
 		e.endCull();
 		assertListsInSync();
 
-		for (ArrayList<PVector> path : withColor(RED)) {
+		for (List<PVector> path : withColor(RED)) {
 			for (PVector p : path.subList(1, path.size() - 1)) { // the ends overlap, to hide the seam
 				assertFalse(p.x > 86 && p.y > 86, "covered stitch " + p);
 			}
@@ -553,8 +553,8 @@ class DesignBehaviourTest {
 		assertEquals(length(top), length(withColor(BLUE)), length(top) * 0.02, "thread in the top shape");
 	}
 
-	private List<ArrayList<PVector>> withColor(int color) {
-		List<ArrayList<PVector>> paths = new ArrayList<>();
+	private List<List<PVector>> withColor(int color) {
+		List<List<PVector>> paths = new ArrayList<>();
 		for (int i = 0; i < e.polylines.size(); i++) {
 			if (e.colors.get(i) == color) {
 				paths.add(e.polylines.get(i));
@@ -567,7 +567,7 @@ class DesignBehaviourTest {
 	private double travel() {
 		double travel = 0;
 		for (int i = 1; i < e.polylines.size(); i++) {
-			ArrayList<PVector> last = e.polylines.get(i - 1);
+			List<PVector> last = e.polylines.get(i - 1);
 			travel += last.get(last.size() - 1).dist(e.polylines.get(i).get(0));
 		}
 		return travel;
@@ -577,7 +577,7 @@ class DesignBehaviourTest {
 	private HashSet<String> pathsInAnyDirection() {
 		HashSet<String> paths = new HashSet<>();
 		for (int i = 0; i < e.polylines.size(); i++) {
-			ArrayList<PVector> path = e.polylines.get(i);
+			List<PVector> path = e.polylines.get(i);
 			String a = path.get(0).toString();
 			String b = path.get(path.size() - 1).toString();
 			paths.add(e.colors.get(i) + (a.compareTo(b) < 0 ? a + b : b + a));
@@ -599,7 +599,7 @@ class DesignBehaviourTest {
 	void optimizeShortensTravelAndKeepsEveryPath() {
 		scatteredLines();
 		HashSet<String> paths = pathsInAnyDirection();
-		ArrayList<Integer> colors = new ArrayList<>(e.colors);
+		List<Integer> colors = new ArrayList<>(e.colors);
 		double travel = travel();
 		e.optimize();
 		assertEquals(paths, pathsInAnyDirection());
@@ -612,7 +612,7 @@ class DesignBehaviourTest {
 		e.line(100, 180, 150, 180);
 		e.line(100, 10, 150, 10);
 		e.line(100, 100, 150, 100);
-		List<ArrayList<PVector>> before = new ArrayList<>(e.polylines);
+		List<List<PVector>> before = new ArrayList<>(e.polylines);
 		e.beginOptimize();
 		scatteredLines();
 		HashSet<String> paths = pathsInAnyDirection();

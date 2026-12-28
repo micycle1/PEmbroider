@@ -14,7 +14,7 @@ public class PEmbroiderFont {
 	    int xmax = (int)bound.charAt(1)-ordR;
 	    return new int[] {xmin,xmax};
 	}
-	public static float putChar(int[] cmap, char c, float ox, float oy, float scl, ArrayList<ArrayList<PVector>> out){
+	public static float putChar(int[] cmap, char c, float ox, float oy, float scl, List<List<PVector>> out){
 	    int ordR = (int)'R';
 	    String entry;
 	    try {
@@ -62,8 +62,8 @@ public class PEmbroiderFont {
 		}
 		return sum;
 	}
-	public static ArrayList<ArrayList<PVector>> putText(int[] cmap, String s, float ox, float oy, float scl, int align) {
-		ArrayList<ArrayList<PVector>> out = new ArrayList<ArrayList<PVector>>();
+	public static List<List<PVector>> putText(int[] cmap, String s, float ox, float oy, float scl, int align) {
+		List<List<PVector>> out = new ArrayList<List<PVector>>();
 		if (align != PConstants.LEFT) {
 			
 			int w = estimateTextWidth(cmap,s);

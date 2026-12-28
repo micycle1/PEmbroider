@@ -5,6 +5,7 @@ import static processing.embroider.TestApplet.*;
 
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -130,11 +131,11 @@ class PEmbroiderHatchSatinTest {
 			}
 		}
 		appletOf(e).rasters.clear();
-		ArrayList<ArrayList<PVector>> stitches = PEmbroiderHatchSatin.hatchSatinAngledRaster(mask, 0.6f, 4, 5);
+		List<List<PVector>> stitches = PEmbroiderHatchSatin.hatchSatinAngledRaster(mask, 0.6f, 4, 5);
 		int[] raster = appletOf(e).rasters.get(0);
 		assertTrue(raster[0] < 100 && raster[1] < 100, raster[0] + "x" + raster[1] + " raster for a 60x40 shape");
 
-		ArrayList<PVector> points = new ArrayList<>();
+		List<PVector> points = new ArrayList<>();
 		stitches.forEach(points::addAll);
 		PEmbroiderGraphics.BBox bounds = e.new BBox(points);
 		assertEquals(320, bounds.x, 4, "left");

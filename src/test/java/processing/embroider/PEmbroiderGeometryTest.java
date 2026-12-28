@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static processing.embroider.TestApplet.*;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Collections;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +29,7 @@ class PEmbroiderGeometryTest {
 		e = embroidery();
 	}
 
-	private static void assertFinite(ArrayList<PVector> poly) {
+	private static void assertFinite(List<PVector> poly) {
 		for (PVector p : poly) {
 			assertTrue(Float.isFinite(p.x) && Float.isFinite(p.y), "non-finite point in " + poly);
 		}
@@ -44,7 +45,7 @@ class PEmbroiderGeometryTest {
 	@Test
 	void highBezierVertexLeavesControlPointsAlone() {
 		e.bezierDetail(5);
-		ArrayList<PVector> controls = poly(0, 100, 100, 100, 100, 0, 200, 0);
+		List<PVector> controls = poly(0, 100, 100, 100, 100, 0, 200, 0);
 		e.beginShape();
 		e.vertex(0, 0);
 		e.highBezierVertex(controls);
@@ -64,7 +65,7 @@ class PEmbroiderGeometryTest {
 	@Test
 	void quarticVertexIsNotExponential() {
 		int[] budget = { 1_000_000 };
-		ArrayList<PVector> controls = new ArrayList<>();
+		List<PVector> controls = new ArrayList<>();
 		for (PVector p : poly(0, 100, 100, 100, 100, 0, 200, 0)) {
 			controls.add(new CountedPoint(p.x, p.y, budget));
 		}
@@ -90,7 +91,7 @@ class PEmbroiderGeometryTest {
 	@Test
 	void parallelHatchOfSmallShapeIsFinite() {
 		// spacing exceeds the shape's size, so there is a single hatch line
-		ArrayList<ArrayList<PVector>> hatch = e.hatchParallel(squareAt(10, 10, 10), 0.3f, 100);
+		List<List<PVector>> hatch = e.hatchParallel(squareAt(10, 10, 10), 0.3f, 100);
 		assertFalse(hatch.isEmpty());
 		hatch.forEach(PEmbroiderGeometryTest::assertFinite);
 	}
@@ -98,14 +99,14 @@ class PEmbroiderGeometryTest {
 	@Test
 	void complexParallelHatchOfSmallShapeIsFinite() {
 		// centred on the origin, so that this doesn't depend on the centroid bug
-		ArrayList<ArrayList<PVector>> hatch = e.hatchParallelComplex(list(squareAt(-5, -5, 10)), 0.3f, 100);
+		List<List<PVector>> hatch = e.hatchParallelComplex(list(squareAt(-5, -5, 10)), 0.3f, 100);
 		assertFalse(hatch.isEmpty());
 		hatch.forEach(PEmbroiderGeometryTest::assertFinite);
 	}
 
 	@Test
 	void spiralHatchObeysMaxIter() {
-		ArrayList<PVector> shape = squareAt(10, 10, 100);
+		List<PVector> shape = squareAt(10, 10, 100);
 		int few = e.hatchSpiral_v3(shape, 5, 3, true, false).get(0).size();
 		int many = e.hatchSpiral_v3(shape, 5, 9999, true, false).get(0).size();
 		assertTrue(few < many, few + " points with maxIter = 3, " + many + " with 9999");
@@ -126,8 +127,8 @@ class PEmbroiderGeometryTest {
 
 	@Test
 	void spiralHatchMovesWithTheShape() {
-		ArrayList<PVector> spiral = e.hatchSpiral_v3(squareAt(20, 20, 50), 5, 9999, true, false).get(0);
-		ArrayList<PVector> moved = e.hatchSpiral_v3(squareAt(520, -80, 50), 5, 9999, true, false).get(0);
+		List<PVector> spiral = e.hatchSpiral_v3(squareAt(20, 20, 50), 5, 9999, true, false).get(0);
+		List<PVector> moved = e.hatchSpiral_v3(squareAt(520, -80, 50), 5, 9999, true, false).get(0);
 		assertEquals(spiral.size(), moved.size());
 		for (int i = 0; i < spiral.size(); i++) {
 			assertPoint(spiral.get(i).x + 500, spiral.get(i).y - 100, moved.get(i));
@@ -176,7 +177,7 @@ class PEmbroiderGeometryTest {
 
 	@Test
 	void resampleNKeepsTheEndOfAnOpenPath() {
-		ArrayList<PVector> resampled = e.resampleN(poly(0, 0, 100, 0), 8);
+		List<PVector> resampled = e.resampleN(poly(0, 0, 100, 0), 8);
 		assertPoint(100, 0, resampled.get(resampled.size() - 1));
 	}
 
@@ -198,7 +199,7 @@ class PEmbroiderGeometryTest {
 	@Test
 	void resampleNeverExceedsTheMaximumStitchLength() {
 		// the first segment is short enough to be merged into the second
-		ArrayList<PVector> stitches = e.resample(poly(0, 0, 3, 0, 12.9f, 0, 20, 0), 4, 10, 0, 0);
+		List<PVector> stitches = e.resample(poly(0, 0, 3, 0, 12.9f, 0, 20, 0), 4, 10, 0, 0);
 		for (int i = 1; i < stitches.size(); i++) {
 			float length = stitches.get(i - 1).dist(stitches.get(i));
 			assertTrue(length <= 10, length + " long stitch in " + stitches);
@@ -209,7 +210,7 @@ class PEmbroiderGeometryTest {
 
 	@Test
 	void offsetPolylineWithReversalIsFinite() {
-		ArrayList<PVector> offset = e.offsetPolyline(poly(0, 0, 10, 0, 5, 0), 2);
+		List<PVector> offset = e.offsetPolyline(poly(0, 0, 10, 0, 5, 0), 2);
 		assertFinite(offset);
 		for (PVector p : offset) {
 			assertTrue(p.mag() < 100, "point flung far away: " + offset);
@@ -249,8 +250,8 @@ class PEmbroiderGeometryTest {
 	@Test
 	void slantedStrokeFitsInItsRaster() {
 		e.toggleConnectingLines(false);
-		ArrayList<ArrayList<PVector>> strokes = e.strokePolyNormalAng(poly(50, 50, 150, 50), 10, 4, 1.4f, false);
-		ArrayList<PVector> points = new ArrayList<>();
+		List<List<PVector>> strokes = e.strokePolyNormalAng(poly(50, 50, 150, 50), 10, 4, 1.4f, false);
+		List<PVector> points = new ArrayList<>();
 		strokes.forEach(points::addAll);
 		PEmbroiderGraphics.BBox bounds = e.new BBox(points);
 		int[] raster = appletOf(e).rasters.get(0);
@@ -262,7 +263,7 @@ class PEmbroiderGeometryTest {
 
 	@Test
 	void pointInPolygonIsExact() {
-		ArrayList<PVector> arrow = poly(0, 0, 40, 20, 0, 40, 15, 20);
+		List<PVector> arrow = poly(0, 0, 40, 20, 0, 40, 15, 20);
 		for (float y = -2.5f; y < 45; y++) {
 			for (float x = -2.5f; x < 45; x++) {
 				float slope = Math.abs(y - 20);
@@ -300,7 +301,7 @@ class PEmbroiderGeometryTest {
 		}
 	}
 
-	private static float misalignment(ArrayList<PVector> a, ArrayList<PVector> b, int offset) {
+	private static float misalignment(List<PVector> a, List<PVector> b, int offset) {
 		float sum = 0;
 		for (int i = 0; i < a.size(); i++) {
 			sum += PVector.dist(a.get(i), b.get((i + offset) % b.size()));
@@ -311,9 +312,9 @@ class PEmbroiderGeometryTest {
 	@Test
 	void ringsAreMatchedInTheBestPosition() {
 		int n = 300;
-		ArrayList<PVector> outer = e.resampleN(poly(0, 0, 100, 0, 100, 40, 60, 90, 0, 60), n);
+		List<PVector> outer = e.resampleN(poly(0, 0, 100, 0, 100, 40, 60, 90, 0, 60), n);
 		for (int shift : new int[] { 0, 1, 77, 150, 299 }) {
-			ArrayList<PVector> inner = e.resampleN(poly(10, 8, 90, 9, 88, 36, 55, 78, 9, 52), n);
+			List<PVector> inner = e.resampleN(poly(10, 8, 90, 9, 88, 36, 55, 78, 9, 52), n);
 			Collections.rotate(inner, shift);
 			float best = Float.POSITIVE_INFINITY;
 			for (int d = 0; d < n; d++) {
@@ -326,11 +327,11 @@ class PEmbroiderGeometryTest {
 	@Test
 	void matchingRingsDoesNotTryEveryPosition() {
 		int n = 2000;
-		ArrayList<PVector> outer = new ArrayList<>();
+		List<PVector> outer = new ArrayList<>();
 		for (PVector p : e.resampleN(squareAt(0, 0, 100), n)) {
 			outer.add(new MeasuredPoint(p));
 		}
-		ArrayList<PVector> inner = e.resampleN(squareAt(5, 5, 90), n);
+		List<PVector> inner = e.resampleN(squareAt(5, 5, 90), n);
 		Collections.rotate(inner, 900);
 		MeasuredPoint.distances = 0;
 		assertEquals(900, e.rotatePolygonToMatch(outer, inner), 2);

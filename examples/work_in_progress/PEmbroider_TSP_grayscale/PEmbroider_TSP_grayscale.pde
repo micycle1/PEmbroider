@@ -1,3 +1,4 @@
+import java.util.List;
 import processing.embroider.*;
 
 PEmbroiderGraphics E;
@@ -12,8 +13,8 @@ void dot(PVector p){
   dot(p.x,p.y);
 }
 
-ArrayList<PVector> dither(PImage im){
-  ArrayList<PVector> pts = new ArrayList<PVector>();
+List<PVector> dither(PImage im){
+  List<PVector> pts = new ArrayList<PVector>();
   float[] tmp = new float[im.width*im.height];
   im.loadPixels();
   for (int i= 0; i < im.height; i++) {
@@ -40,7 +41,7 @@ void setup(){
   E = new PEmbroiderGraphics(this);
   E.setPath(sketchPath("tsp-painting.vp3"));
   PImage im = loadImage("cameraman.bmp");
-  ArrayList<PVector> pts = dither(im);
+  List<PVector> pts = dither(im);
   for (int i = 0; i < pts.size(); i++){
     dot(pts.get(i).copy().mult(4));
 

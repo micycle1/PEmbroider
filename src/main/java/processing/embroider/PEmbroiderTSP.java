@@ -43,9 +43,9 @@ public class PEmbroiderTSP {
 		}
 	}
 	
-	public static ArrayList<Edge> NN(ArrayList<ArrayList<PVector>> polylines, int i0){
+	public static List<Edge> NN(List<List<PVector>> polylines, int i0){
 
-		ArrayList<Edge> edges = new ArrayList<Edge>();
+		List<Edge> edges = new ArrayList<Edge>();
 		
 		boolean r0 = true;
 		PVector p = polylines.get(i0).get(polylines.get(i0).size()-1);
@@ -111,7 +111,7 @@ public class PEmbroiderTSP {
 			&& Math.min(e0.p0.y,e0.p1.y) <= Math.max(e1.p0.y,e1.p1.y) && Math.min(e1.p0.y,e1.p1.y) <= Math.max(e0.p0.y,e0.p1.y);
 	}
 
-	public static void opt2(ArrayList<Edge> edges, int maxIter){
+	public static void opt2(List<Edge> edges, int maxIter){
 		int it = 0;
 		while (it < maxIter){
 			it ++;
@@ -158,7 +158,7 @@ public class PEmbroiderTSP {
 		}
 	}
 	
-	public static float sumLength(ArrayList<Edge> edges) {
+	public static float sumLength(List<Edge> edges) {
 		float l = 0;
 		for (int i = 0; i < edges.size(); i++) {
 			l += edges.get(i).d;
@@ -166,7 +166,7 @@ public class PEmbroiderTSP {
 		return l;
 	
 	}
-	public static float sumLengthPolylines(ArrayList<ArrayList<PVector>> polylines) {
+	public static float sumLengthPolylines(List<List<PVector>> polylines) {
 		float l = 0;
 		for (int i = 1; i < polylines.size(); i++) {
 			if (polylines.get(i-1).size() > 0 && polylines.get(i).size() > 0) {
@@ -177,7 +177,7 @@ public class PEmbroiderTSP {
 	
 	}
 	
-	public static ArrayList<ArrayList<PVector>> solve(ArrayList<ArrayList<PVector>> polylines) {
+	public static List<List<PVector>> solve(List<List<PVector>> polylines) {
 		return solve(polylines,5,999);
 	}
 	
@@ -189,8 +189,8 @@ public class PEmbroiderTSP {
 	 *  @param maxIter   maximum number of iterations to run 2-Opt
 	 *  @return          every non-empty polyline, in the new order
 	 */
-	public static ArrayList<ArrayList<PVector>> solve(ArrayList<ArrayList<PVector>> polylines, int trials, int maxIter) {
-		ArrayList<ArrayList<PVector>> result = new ArrayList<ArrayList<PVector>>();
+	public static List<List<PVector>> solve(List<List<PVector>> polylines, int trials, int maxIter) {
+		List<List<PVector>> result = new ArrayList<List<PVector>>();
 		for (Visit v : findRoute(polylines,trials,maxIter)) {
 			result.add(v.apply(polylines));
 		}
@@ -205,8 +205,8 @@ public class PEmbroiderTSP {
 			index = _index;
 			reversed = _reversed;
 		}
-		ArrayList<PVector> apply(ArrayList<ArrayList<PVector>> polylines) {
-			ArrayList<PVector> p = polylines.get(index);
+		List<PVector> apply(List<List<PVector>> polylines) {
+			List<PVector> p = polylines.get(index);
 			if (reversed) {
 				p = new ArrayList<PVector>(p);
 				Collections.reverse(p);
@@ -216,11 +216,11 @@ public class PEmbroiderTSP {
 	}
 	
 	/** Same as solve(3), but returns indices, so that data that belongs to the polylines can be reordered too */
-	static ArrayList<Visit> findRoute(ArrayList<ArrayList<PVector>> polylines, int trials, int maxIter) {
+	static List<Visit> findRoute(List<List<PVector>> polylines, int trials, int maxIter) {
 
-		ArrayList<Visit> route = new ArrayList<Visit>();
-		ArrayList<ArrayList<PVector>> polylines2 = new ArrayList<ArrayList<PVector>>();
-		ArrayList<Integer> indices = new ArrayList<Integer>();
+		List<Visit> route = new ArrayList<Visit>();
+		List<List<PVector>> polylines2 = new ArrayList<List<PVector>>();
+		List<Integer> indices = new ArrayList<Integer>();
 		for (int i = 0; i < polylines.size(); i++) {
 			if (polylines.get(i).size() > 0) {
 				polylines2.add(polylines.get(i));
@@ -240,7 +240,7 @@ public class PEmbroiderTSP {
 		float ymin = Float.POSITIVE_INFINITY;
 		float xmin = Float.POSITIVE_INFINITY;
 		for (int i = 0; i < polylines2.size(); i++) {
-			ArrayList<PVector> poly = polylines2.get(i);
+			List<PVector> poly = polylines2.get(i);
 			for (PVector p : new PVector[] {poly.get(0),poly.get(poly.size()-1)}) {
 				if (p.y < ymin) {
 					yam = i;
@@ -254,7 +254,7 @@ public class PEmbroiderTSP {
 		}
 		
 		float minL = Float.POSITIVE_INFINITY;
-		ArrayList<Edge> minE = null;
+		List<Edge> minE = null;
 		for (int i = 0; i < trials; i++) {
 			int b = 0;
 			if (i == 0) {
@@ -267,7 +267,7 @@ public class PEmbroiderTSP {
 				b = (int)(Math.random()*polylines2.size());
 			}
 			
-			ArrayList<Edge> edges = NN(polylines2,b);
+			List<Edge> edges = NN(polylines2,b);
 
 			float l0 = sumLength(edges);
 

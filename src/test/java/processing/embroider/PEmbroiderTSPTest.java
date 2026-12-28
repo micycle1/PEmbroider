@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static processing.embroider.TestApplet.*;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -12,7 +13,7 @@ import processing.core.PVector;
 /** Section 1.7 of the code review: the solver must return every non-empty path. */
 class PEmbroiderTSPTest {
 
-	private static ArrayList<PVector> line(float y) {
+	private static List<PVector> line(float y) {
 		return poly(0, y, 10, y);
 	}
 
@@ -54,7 +55,7 @@ class PEmbroiderTSPTest {
 
 	@Test
 	void crossingConnectionsAreUncrossed() {
-		ArrayList<PEmbroiderTSP.Edge> edges = list(edge(0, 0, 10, 10), edge(10, 0, 0, 10));
+		List<PEmbroiderTSP.Edge> edges = list(edge(0, 0, 10, 10), edge(10, 0, 0, 10));
 		PEmbroiderTSP.opt2(edges, 99);
 		assertEquals(20, PEmbroiderTSP.sumLength(edges), 0.001f);
 	}
@@ -62,8 +63,8 @@ class PEmbroiderTSPTest {
 	/** Swapping these forever would use up every iteration. */
 	@Test
 	void touchingConnectionsAreLeftAlone() {
-		ArrayList<PEmbroiderTSP.Edge> edges = list(edge(0, 0, 10, 0), edge(10, 0, 20, 0));
-		ArrayList<PEmbroiderTSP.Edge> before = new ArrayList<>(edges);
+		List<PEmbroiderTSP.Edge> edges = list(edge(0, 0, 10, 0), edge(10, 0, 20, 0));
+		List<PEmbroiderTSP.Edge> before = new ArrayList<>(edges);
 		PEmbroiderTSP.opt2(edges, 1);
 		assertEquals(before, edges);
 	}

@@ -1,3 +1,4 @@
+import java.util.List;
 float shapeCoordsData[][] = {
   {579, 51}, {712, 59}, {716, 182}, {744, 300}, {748, 345}, 
   {749, 389}, {732, 470}, {716, 510}, {692, 551}, {648, 618}, 
@@ -7,12 +8,12 @@ float shapeCoordsData[][] = {
   {508, 459}, {496, 279}, {575, 276}, {665, 382}, {628, 119}, 
   {598, 228}, {474, 154}};
   
-ArrayList<PVector> shapeCoords;
-ArrayList<PVector> stitches;
-ArrayList<PVector> marks;
+List<PVector> shapeCoords;
+List<PVector> stitches;
+List<PVector> marks;
 int frame = 0;
   
-PVector hiPt(ArrayList<PVector> poly){
+PVector hiPt(List<PVector> poly){
   int mi = 0;
   float my = poly.get(0).y;
   for (int i = 1; i < poly.size(); i++){
@@ -24,7 +25,7 @@ PVector hiPt(ArrayList<PVector> poly){
   return poly.get(mi);
 }
 
-PVector loPt(ArrayList<PVector> poly){
+PVector loPt(List<PVector> poly){
   int mi = 0;
   float my = poly.get(0).y;
   for (int i = 1; i < poly.size(); i++){
@@ -36,7 +37,7 @@ PVector loPt(ArrayList<PVector> poly){
   return poly.get(mi);
 }
 
-void maskOut(PGraphics pg, ArrayList<PVector> poly, int col){
+void maskOut(PGraphics pg, List<PVector> poly, int col){
   pg.beginDraw();
   pg.fill(col);
   //pg.stroke(col);
@@ -52,7 +53,7 @@ void maskOut(PGraphics pg, ArrayList<PVector> poly, int col){
   pg.endDraw();
 }
 
-PVector closestVertex(ArrayList<PVector> poly, PVector p){
+PVector closestVertex(List<PVector> poly, PVector p){
   int mi = 0;
   float md = poly.get(0).dist(p);
   for (int i = 1; i < poly.size(); i++){
@@ -66,8 +67,8 @@ PVector closestVertex(ArrayList<PVector> poly, PVector p){
 }
 
 
-ArrayList<PVector> satinStitch(ArrayList<PVector> poly, float d, PVector p0){
-  ArrayList<PVector> ret = new ArrayList<PVector>();
+List<PVector> satinStitch(List<PVector> poly, float d, PVector p0){
+  List<PVector> ret = new ArrayList<PVector>();
   PGraphics pg = createGraphics(width,height);
   pg.beginDraw();
   pg.background(0);
@@ -78,7 +79,7 @@ ArrayList<PVector> satinStitch(ArrayList<PVector> poly, float d, PVector p0){
   //pg.save("dump/"+random(100)+"c"+d+"p"+p0.x+"&"+p0.y+".png");
   
   BBox bb = new BBox(poly);
-  ArrayList<PVector> walk = new ArrayList<PVector>();
+  List<PVector> walk = new ArrayList<PVector>();
 
   int n = ceil(bb.h/abs(d))*10000;
   PVector p = p0.copy();
@@ -139,8 +140,8 @@ ArrayList<PVector> satinStitch(ArrayList<PVector> poly, float d, PVector p0){
     
     PVector q0 = new PVector(p.x-bb.w*2,p.y);
     PVector q1 = new PVector(p.x+bb.w*2,p.y);
-    ArrayList<PVector> rs0 = segmentIntersectPolygon(p,q0,poly);
-    ArrayList<PVector> rs1 = segmentIntersectPolygon(p,q1,poly);
+    List<PVector> rs0 = segmentIntersectPolygon(p,q0,poly);
+    List<PVector> rs1 = segmentIntersectPolygon(p,q1,poly);
     if (rs0.size() %2 == 0 && rs1.size() %2==0){
       if (isin){
         println("BOOM!!!");
@@ -171,8 +172,8 @@ ArrayList<PVector> satinStitch(ArrayList<PVector> poly, float d, PVector p0){
     ret.add(r0);
     ret.add(r1);
     
-    ArrayList<ArrayList<PVector>> contours = findContours(pg);
-    ArrayList<Float> areas = new ArrayList<Float>();
+    List<List<PVector>> contours = findContours(pg);
+    List<Float> areas = new ArrayList<Float>();
     for (int j = 0; j < contours.size(); j++){
       areas.add(abs(polygonArea(contours.get(j))));
     }
@@ -185,8 +186,8 @@ ArrayList<PVector> satinStitch(ArrayList<PVector> poly, float d, PVector p0){
     //println(contours.size());
     if (contours.size()==2){
   
-      ArrayList<PVector> branch;
-      ArrayList<PVector> trunk;
+      List<PVector> branch;
+      List<PVector> trunk;
 
       BBox bb0 = new BBox(contours.get(0));
       BBox bb1 = new BBox(contours.get(1));
@@ -247,7 +248,7 @@ ArrayList<PVector> satinStitch(ArrayList<PVector> poly, float d, PVector p0){
       boolean bo1 = (d < 0 && (bbb.y) > p.y-abs(d)*1.2);
 
       if ( bo0 || bo1){
-        ArrayList<PVector> branch = contours.get(0);
+        List<PVector> branch = contours.get(0);
         maskOut(pg,branch,0);
         float nd;
         PVector b0;
@@ -277,7 +278,7 @@ ArrayList<PVector> satinStitch(ArrayList<PVector> poly, float d, PVector p0){
   return ret;
 }
 
-void rotatePolygon(ArrayList<PVector> poly, float ang){
+void rotatePolygon(List<PVector> poly, float ang){
   PVector c = centerpoint(poly);
   for (int i = 0; i < poly.size(); i++){
     PVector p = poly.get(i);

@@ -26,9 +26,9 @@ public static PVector segmentIntersect3D (PVector p0, PVector p1, PVector q0, PV
     return new PVector(t,s);
 }
   
-public ArrayList<PVector> segmentIntersectPolygon(PVector p0, PVector p1, ArrayList<PVector> poly) {
-    ArrayList<PVector> isects = new ArrayList<PVector>();
-    ArrayList<Float> iparams = new ArrayList<Float>();
+public List<PVector> segmentIntersectPolygon(PVector p0, PVector p1, List<PVector> poly) {
+    List<PVector> isects = new ArrayList<PVector>();
+    List<Float> iparams = new ArrayList<Float>();
 
     for (int i = 0; i < poly.size(); i++) {
       PVector v0 = poly.get(i);
@@ -54,7 +54,7 @@ public ArrayList<PVector> segmentIntersectPolygon(PVector p0, PVector p1, ArrayL
     return isects;
 }  
   
-ArrayList<ArrayList<PVector>> findContours(PImage img){
+List<List<PVector>> findContours(PImage img){
   PContour finder = new PContour();
   img.loadPixels();
   int[] im = new int[img.width*img.height];
@@ -65,11 +65,11 @@ ArrayList<ArrayList<PVector>> findContours(PImage img){
       im[i] = 0;
     }
   }
-  ArrayList<ArrayList<PVector>> polys = new ArrayList<ArrayList<PVector>>();
-  ArrayList<PContour.Contour> contours = finder.findContours(im,img.width,img.height);
+  List<List<PVector>> polys = new ArrayList<List<PVector>>();
+  List<PContour.Contour> contours = finder.findContours(im,img.width,img.height);
   for (int i = 0; i < contours.size(); i++){
     contours.get(i).points = finder.approxPolyDP(contours.get(i).points,2);
-    ArrayList<PVector> p = new ArrayList<PVector>();
+    List<PVector> p = new ArrayList<PVector>();
     for (int j = 0; j < contours.get(i).points.size(); j++){
       p.add(new PVector(contours.get(i).points.get(j).x,contours.get(i).points.get(j).y));
     }
@@ -98,7 +98,7 @@ public class BBox{
       w = q.x-p.x;
       h = q.y-p.y;
     }
-    public BBox(ArrayList<PVector> poly) {
+    public BBox(List<PVector> poly) {
       float xmin = Float.POSITIVE_INFINITY;
       float ymin = Float.POSITIVE_INFINITY;
       float xmax = Float.NEGATIVE_INFINITY;
@@ -115,7 +115,7 @@ public class BBox{
       w = xmax-xmin;
       h = ymax-ymin;
     }
-    public BBox(ArrayList<ArrayList<PVector>> polys, int whatever) {
+    public BBox(List<List<PVector>> polys, int whatever) {
       float xmin = Float.POSITIVE_INFINITY;
       float ymin = Float.POSITIVE_INFINITY;
       float xmax = Float.NEGATIVE_INFINITY;
@@ -153,7 +153,7 @@ public class BBox{
      *  
      *  @param poly a bunch of points
      */
-    public BCircle(ArrayList<PVector> poly) {
+    public BCircle(List<PVector> poly) {
       float rmax = 0;
       PVector c = centerpoint(poly);
       for (int i = 0; i < poly.size(); i++) {
@@ -168,7 +168,7 @@ public class BBox{
      *  @param polys a bunch of bunches of points
      *  @param whatever literally pass in whatever. It is necessary because of type erasure in Java, which basically means Java cannot tell the difference between List<T> and List<List<T>> in arguments, so a difference in number of arguments is required for overloading to work
      */
-    public BCircle(ArrayList<ArrayList<PVector>> poly, int whatever) {
+    public BCircle(List<List<PVector>> poly, int whatever) {
       float rmax = 0;
       PVector c = centerpoint(poly,0);
       for (int i = 0; i < poly.size(); i++) {
@@ -181,7 +181,7 @@ public class BBox{
       r = rmax;
     }
   }
-PVector centerpoint(ArrayList<PVector> poly) {
+PVector centerpoint(List<PVector> poly) {
     float x=0;
     float y=0;
     for (int i = 0; i < poly.size(); i++) {
@@ -190,7 +190,7 @@ PVector centerpoint(ArrayList<PVector> poly) {
     }
     return new PVector(x/(float)poly.size(),y/(float)poly.size());
   }
-    public PVector centerpoint(ArrayList<ArrayList<PVector>> poly, int whatever) {
+    public PVector centerpoint(List<List<PVector>> poly, int whatever) {
     float x=0;
     float y=0;
     for (int i = 0; i < poly.size(); i++) {
@@ -201,7 +201,7 @@ PVector centerpoint(ArrayList<PVector> poly) {
     }
     return new PVector(x/(float)poly.size(),y/(float)poly.size());
   }
-public boolean pointInPolygon(PVector p, ArrayList<PVector> poly, int trials){
+public boolean pointInPolygon(PVector p, List<PVector> poly, int trials){
     BCircle bcirc = new BCircle(poly);
     int avg = 0;
     for (int i = 0; i < trials; i++) {
@@ -218,7 +218,7 @@ public boolean pointInPolygon(PVector p, ArrayList<PVector> poly, int trials){
     return false;
 }
 
-  public float polygonArea(ArrayList<PVector> poly){
+  public float polygonArea(List<PVector> poly){
     //https://www.mathopenref.com/coordpolygonarea2.html
     int n = poly.size();
 

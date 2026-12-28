@@ -1,7 +1,7 @@
 package processing.embroider;
 
 import java.io.File;
-import java.util.ArrayList;
+import java.util.List;
 
 import processing.core.PApplet;
 import processing.core.PVector;
@@ -119,7 +119,7 @@ public class PEmbroiderDemo extends PApplet {
 	 */
 	private void drawThread() {
 		for (int i = 0; i < embroidery.polylines.size(); i++) {
-			ArrayList<PVector> run = embroidery.polylines.get(i);
+			List<PVector> run = embroidery.polylines.get(i);
 			int color = embroidery.colors.get(i);
 			int shadow = lerpColor(color, color(0), 0.45f);
 			int highlight = lerpColor(color, color(255), 0.45f);
@@ -133,7 +133,7 @@ public class PEmbroiderDemo extends PApplet {
 		}
 		if (showTravel) {
 			PVector end = null;
-			for (ArrayList<PVector> run : embroidery.polylines) {
+			for (List<PVector> run : embroidery.polylines) {
 				if (run.isEmpty()) {
 					continue;
 				}
@@ -146,7 +146,7 @@ public class PEmbroiderDemo extends PApplet {
 		if (showStitches) {
 			noStroke();
 			fill(0);
-			for (ArrayList<PVector> run : embroidery.polylines) {
+			for (List<PVector> run : embroidery.polylines) {
 				for (PVector needle : run) {
 					rect(needle.x - 1, needle.y - 1, 2, 2);
 				}

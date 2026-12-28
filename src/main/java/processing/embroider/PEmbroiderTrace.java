@@ -1,6 +1,7 @@
 package processing.embroider;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import processing.core.*;
 
@@ -88,8 +89,8 @@ public class PEmbroiderTrace {
 		}
 	}
 	
-	public static ArrayList<ArrayList<PVector>> findContours_naive(boolean[] im, int w, int h){
-		ArrayList<PVector> edges = new ArrayList<PVector>();
+	public static List<List<PVector>> findContours_naive(boolean[] im, int w, int h){
+		List<PVector> edges = new ArrayList<PVector>();
 
 		for (int i = 0; i < w * h; i++){
 			int x = (int)(i%w);
@@ -115,8 +116,8 @@ public class PEmbroiderTrace {
 		System.out.println(logPrefix+edges.size()+" edge pixels.");
 
 
-		ArrayList<ArrayList<PVector>> contours = new ArrayList<ArrayList<PVector>>();
-		ArrayList<ArrayList<PVector>> wip      = new ArrayList<ArrayList<PVector>>();
+		List<List<PVector>> contours = new ArrayList<List<PVector>>();
+		List<List<PVector>> wip      = new ArrayList<List<PVector>>();
 		if (edges.size() == 0) {
 			return contours;
 		}
@@ -230,23 +231,23 @@ public class PEmbroiderTrace {
 		return null;
 	}
 	
-	public static ArrayList<ArrayList<PVector>> findContours(int[] F, int w, int h) {
+	public static List<List<PVector>> findContours(int[] F, int w, int h) {
 		return findContours(F,w,h,null,null);
 	}
 	
-	public static ArrayList<ArrayList<PVector>> findContours(int[] F, int w, int h, ArrayList<Boolean> oIsHole, ArrayList<Integer> oParent) {
+	public static List<List<PVector>> findContours(int[] F, int w, int h, List<Boolean> oIsHole, List<Integer> oParent) {
 		//ported from https://github.com/LingDong-/PContour/blob/master/src/pcontour/PContour.java
 
 		int nbd = 1;
 		int lnbd = 1;
 
-		ArrayList<ArrayList<PVector>> contours = new ArrayList<ArrayList<PVector>>();
+		List<List<PVector>> contours = new ArrayList<List<PVector>>();
 		
 		// border number b is described by element b-2 of these lists. (Border 1 is the frame of the image.)
 		// Lone pixels have a border number but no contour, so contours are numbered separately
-		ArrayList<Boolean> borderIsHole = new ArrayList<Boolean>();
-		ArrayList<Integer> borderContour = new ArrayList<Integer>();
-		ArrayList<Integer> borderParent = new ArrayList<Integer>(); // index of a contour
+		List<Boolean> borderIsHole = new ArrayList<Boolean>();
+		List<Integer> borderContour = new ArrayList<Integer>();
+		List<Integer> borderParent = new ArrayList<Integer>(); // index of a contour
 
 		for (int i = 1; i < h-1; i++){
 			F[i*w] = 0; F[i*w+w-1]=0;
@@ -344,7 +345,24 @@ public class PEmbroiderTrace {
 	}
 
 	
-	public static ArrayList<ArrayList<PVector>> findContours_naive(PImage im){
+	/** An image with one pixel per unit. Images drawn by a sketch on a high-density display can have more */
+	static PImage atUnitDensity(PImage im) {
+		int d = im.pixelDensity;
+		if (d == 1) {
+			return im;
+		}
+		im.loadPixels();
+		PImage ret = new PImage(im.width,im.height,im.format);
+		for (int i = 0; i < im.height; i++) {
+			for (int j = 0; j < im.width; j++) {
+				ret.pixels[i*im.width+j] = im.pixels[i*d*im.pixelWidth+j*d];
+			}
+		}
+		return ret;
+	}
+
+	public static List<List<PVector>> findContours_naive(PImage im){
+		im = atUnitDensity(im);
 		boolean[] bim = new boolean[im.width*im.height];
 		im.loadPixels();
 		for (int i = 0; i < im.width * im.height; i++){
@@ -352,10 +370,11 @@ public class PEmbroiderTrace {
 		}
 		return findContours_naive(bim,im.width,im.height);
 	}
-	public static ArrayList<ArrayList<PVector>> findContours(PImage im){
+	public static List<List<PVector>> findContours(PImage im){
 		return findContours(im,null,null);
 	}
-	public static ArrayList<ArrayList<PVector>> findContours(PImage im, ArrayList<Boolean> oIsHole, ArrayList<Integer> oParent){
+	public static List<List<PVector>> findContours(PImage im, List<Boolean> oIsHole, List<Integer> oParent){
+		im = atUnitDensity(im);
 		
 		int[] bim = new int[im.width*im.height];
 		im.loadPixels();
@@ -365,7 +384,7 @@ public class PEmbroiderTrace {
 		return findContours(bim,im.width,im.height,oIsHole,oParent);
 	}
 	
-	public static ArrayList<PVector> approxPolyDP(ArrayList<PVector> polyline, float epsilon){
+	public static List<PVector> approxPolyDP(List<PVector> polyline, float epsilon){
 
 		if (polyline.size() <= 2){
 			return polyline;
@@ -381,10 +400,10 @@ public class PEmbroiderTrace {
 				argmax = i;
 			}  
 		}
-		ArrayList<PVector> ret = new ArrayList<PVector>();
+		List<PVector> ret = new ArrayList<PVector>();
 		if (dmax > epsilon){
-			ArrayList<PVector> L = approxPolyDP(new ArrayList<PVector>(polyline.subList(0,argmax+1)),epsilon);
-			ArrayList<PVector> R = approxPolyDP(new ArrayList<PVector>(polyline.subList(argmax,polyline.size())),epsilon);
+			List<PVector> L = approxPolyDP(new ArrayList<PVector>(polyline.subList(0,argmax+1)),epsilon);
+			List<PVector> R = approxPolyDP(new ArrayList<PVector>(polyline.subList(argmax,polyline.size())),epsilon);
 			ret.addAll(L.subList(0,L.size()-1));
 			ret.addAll(R);
 		}else{
@@ -394,13 +413,17 @@ public class PEmbroiderTrace {
 		return ret;
 	}
 	
-	public static ArrayList<ArrayList<ArrayList<PVector>>> findIsolines(PImage im, int n, float d) {
-		int w = im.width;
-		int h = im.height;
+	public static List<List<List<PVector>>> findIsolines(PImage im, int n, float d) {
+		im = atUnitDensity(im);
 		im.loadPixels();
+		// with a black border, so that the edge of the image counts as the edge of a shape that touches it
+		int w = im.width+2;
+		int h = im.height+2;
 		boolean[] bim = new boolean[w*h];
 		for (int i = 0; i < w*h; i++){
-			bim[i] = ((im.pixels[i]>>16)&0xFF) < 128;
+			int x = i%w-1;
+			int y = i/w-1;
+			bim[i] = x < 0 || y < 0 || x >= im.width || y >= im.height || ((im.pixels[y*im.width+x]>>16)&0xFF) < 128;
 		}
 		
 		
@@ -420,14 +443,17 @@ public class PEmbroiderTrace {
 		for (int i = 0; i < n; i++) {
 			thresh[i] = ((float)(i+1)/(float)(n+1))*m;
 		}
-		ArrayList<ArrayList<ArrayList<PVector>>> isolines = new ArrayList<ArrayList<ArrayList<PVector>>>();
+		List<List<List<PVector>>> isolines = new ArrayList<List<List<PVector>>>();
 		for (int j = 0; j < n; j++) {
 			// findContours modifies the image, but every pixel is set again for the next threshold
 			for (int i = 0; i < w*h; i++) {
 				iso[i] = dt[i] > thresh[j]?1:0;
 			}
-			ArrayList<ArrayList<PVector>> c = findContours(iso,w,h);
+			List<List<PVector>> c = findContours(iso,w,h);
 			for (int i = 0; i < c.size(); i++) {
+				for (PVector p : c.get(i)) {
+					p.sub(1,1);
+				}
 				c.set(i,approxPolyDP(c.get(i),1f));
 			}
 			isolines.add(c);

@@ -1,11 +1,12 @@
+import java.util.List;
 // Doodle recorder for the PEmbroider library for Processing!
 // Press 's' to save the embroidery file. Press space to clear.
 
 import processing.embroider.*;
 PEmbroiderGraphics E;
 
-ArrayList<PVector> currentMark;
-ArrayList<ArrayList<PVector>> marks;
+List<PVector> currentMark;
+List<List<PVector>> marks;
 
 //===================================================
 void setup() { 
@@ -17,7 +18,7 @@ void setup() {
   E.setPath(outputFilePath);
 
   currentMark = new ArrayList<PVector>();
-  marks = new ArrayList<ArrayList<PVector>>();
+  marks = new ArrayList<List<PVector>>();
 }
 
 //===================================================
@@ -40,7 +41,7 @@ void draw() {
   
   // Draw all previous marks
   for (int m=0; m<marks.size(); m++) {
-    ArrayList<PVector> mthMark = marks.get(m); 
+    List<PVector> mthMark = marks.get(m); 
     E.beginShape(); 
     for (int i=0; i<mthMark.size(); i++) {
       PVector ithPoint = mthMark.get(i); 

@@ -54,13 +54,13 @@ class ExportRoundTripTest {
 		PEmbroiderWriter.PES.TRUNCATED = false;
 	}
 
-	private static Path write(String name, ArrayList<ArrayList<PVector>> paths, ArrayList<Integer> colors) throws IOException {
+	private static Path write(String name, List<List<PVector>> paths, List<Integer> colors) throws IOException {
 		Path file = output(name);
 		PEmbroiderWriter.write(file.toString(), paths, colors, 1000, 800);
 		return file;
 	}
 
-	private static void assertRoundTrip(String name, ArrayList<ArrayList<PVector>> paths, ArrayList<Integer> colors)
+	private static void assertRoundTrip(String name, List<List<PVector>> paths, List<Integer> colors)
 			throws IOException {
 		StitchFile file = StitchFile.read(write(name, paths, colors));
 		boolean pdf = name.endsWith("pdf");
@@ -71,9 +71,9 @@ class ExportRoundTripTest {
 	 * Checks that the needle visits every vertex in order with the right thread, ends at
 	 * the last one, and doesn't make stitches anywhere else.
 	 */
-	private static void assertSameStitches(StitchFile file, ArrayList<ArrayList<PVector>> paths, ArrayList<Integer> colors,
+	private static void assertSameStitches(StitchFile file, List<List<PVector>> paths, List<Integer> colors,
 			float offsetX, float offsetY, int scaleY) {
-		ArrayList<PVector> vertices = new ArrayList<>();
+		List<PVector> vertices = new ArrayList<>();
 		int step = 0;
 		int block = 0;
 		for (int i = 0; i < paths.size(); i++) {
@@ -113,7 +113,7 @@ class ExportRoundTripTest {
 		}
 	}
 
-	private static ArrayList<ArrayList<PVector>> twoColorDesign() {
+	private static List<List<PVector>> twoColorDesign() {
 		return list(poly(-60, -40, -20, -45, 0, 10, 35, 12), poly(40, 12, 40, 50, 5, 60), poly(-30, 60, -70, 20));
 	}
 
@@ -143,7 +143,7 @@ class ExportRoundTripTest {
 	@ParameterizedTest
 	@MethodSource("formats")
 	void fractionalStitchesDoNotDrift(String format) throws IOException {
-		ArrayList<PVector> path = new ArrayList<>();
+		List<PVector> path = new ArrayList<>();
 		for (int i = 0; i <= 150; i++) {
 			path.add(new PVector(-200 + 2.4f * i, 170 - 2.3f * i));
 		}
@@ -227,12 +227,12 @@ class ExportRoundTripTest {
 	@ParameterizedTest
 	@ValueSource(strings = { "dst", "exp", "jef", "pec", "pes", "vp3", "xxx" })
 	void everyVertexIsStitched(String format) throws IOException {
-		ArrayList<ArrayList<PVector>> paths = list(poly(-60, -40, 390, -40, 0, 10), poly(40, 12, 40, 50), poly(-200, 60, -70, 20));
+		List<List<PVector>> paths = list(poly(-60, -40, 390, -40, 0, 10), poly(40, 12, 40, 50), poly(-200, 60, -70, 20));
 		for (boolean noConnect : new boolean[] { false, true }) {
 			Path path = output("stitched." + format);
 			PEmbroiderWriter.write(path.toString(), paths, list(BLACK, BLACK, RED), 1000, 800, noConnect);
 			StitchFile file = StitchFile.read(path);
-			for (PVector vertex : paths.stream().flatMap(ArrayList::stream).toList()) {
+			for (PVector vertex : paths.stream().flatMap(List::stream).toList()) {
 				assertTrue(file.steps.stream().anyMatch(s -> s.stitched() && isAt(vertex, s)),
 						"no stitch at " + vertex + " with noConnect = " + noConnect);
 			}

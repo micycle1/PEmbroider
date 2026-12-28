@@ -51,20 +51,20 @@ class TestApplet extends PApplet {
 		return path;
 	}
 
-	static ArrayList<PVector> poly(float... xy) {
-		ArrayList<PVector> poly = new ArrayList<>();
+	static List<PVector> poly(float... xy) {
+		List<PVector> poly = new ArrayList<>();
 		for (int i = 0; i < xy.length; i += 2) {
 			poly.add(new PVector(xy[i], xy[i + 1]));
 		}
 		return poly;
 	}
 
-	static ArrayList<PVector> squareAt(float x, float y, float size) {
+	static List<PVector> squareAt(float x, float y, float size) {
 		return poly(x, y, x + size, y, x + size, y + size, x, y + size);
 	}
 
 	@SafeVarargs
-	static <T> ArrayList<T> list(T... items) {
+	static <T> List<T> list(T... items) {
 		return new ArrayList<>(List.of(items));
 	}
 

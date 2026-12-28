@@ -1,3 +1,4 @@
+import java.util.List;
 import processing.embroider.*;
 
 PEmbroiderGraphics E;
@@ -42,8 +43,8 @@ void dot(PVector p){
 }
 
 // Floyd Steinberg dither
-ArrayList<PVector> dither(float[] im, int w, int h){
-  ArrayList<PVector> pts = new ArrayList<PVector>();
+List<PVector> dither(float[] im, int w, int h){
+  List<PVector> pts = new ArrayList<PVector>();
   float[] tmp = new float[w*h];
   for (int i= 0; i < h; i++) {
     for (int j= 0; j < w; j++) {
@@ -86,10 +87,10 @@ void setup(){
     // the values are empirical by looking at visualization software. TODO: derive better values from real hardware
   }
   
-  ArrayList<PVector> pC = dither(C,im.width,im.height);
-  ArrayList<PVector> pM = dither(M,im.width,im.height);
-  ArrayList<PVector> pY = dither(Y,im.width,im.height);
-  ArrayList<PVector> pK = dither(K,im.width,im.height);
+  List<PVector> pC = dither(C,im.width,im.height);
+  List<PVector> pM = dither(M,im.width,im.height);
+  List<PVector> pY = dither(Y,im.width,im.height);
+  List<PVector> pK = dither(K,im.width,im.height);
   
 
   E.stroke(0,255,255);
