@@ -244,4 +244,41 @@ class ReportedIssuesTest {
 		assertEquals(normal.polylines, dense.polylines);
 		assertEquals(normal.colors, dense.colors);
 	}
+
+	// ---- #112: text cut off
+
+	@ParameterizedTest
+	@ValueSource(strings = { "\u00c9i", "f", "jf", "Wisdom" })
+	void textIsNotCutOff(String text) {
+		Font font = new Font(Font.SERIF, Font.BOLD | Font.ITALIC, 80);
+		PEmbroiderGraphics e = embroidery(1);
+		e.textFont(new PFont(font, true));
+		e.textSize(80);
+		e.textAlign(PConstants.LEFT, PConstants.BASELINE);
+		e.noFill();
+		e.text(text, 50, 120);
+		Rectangle2D ink = font.createGlyphVector(new FontRenderContext(null, true, true), text).getVisualBounds();
+		Rectangle2D stitched = bounds(e.polylines);
+		assertAll(
+				() -> assertEquals(50 + ink.getMinX(), stitched.getMinX(), 3, "left"),
+				() -> assertEquals(120 + ink.getMinY(), stitched.getMinY(), 3, "top"),
+				() -> assertEquals(50 + ink.getMaxX(), stitched.getMaxX(), 3, "right"),
+				() -> assertEquals(120 + ink.getMaxY(), stitched.getMaxY(), 3, "bottom"));
+	}
+
+	@Test
+	void everyLineOfTextIsDrawn() {
+		PEmbroiderGraphics e = embroidery(1);
+		e.textFont(new PFont(new Font(Font.SANS_SERIF, Font.PLAIN, 40), true));
+		e.textSize(40);
+		e.noFill();
+		e.text("H", 50, 60);
+		Rectangle2D one = bounds(e.polylines);
+		e.clear();
+		e.text("H\nH", 50, 60);
+		Rectangle2D two = bounds(e.polylines);
+		assertEquals(2, e.polylines.size());
+		assertEquals(one.getMinY(), two.getMinY(), 0.01);
+		assertTrue(two.getMaxY() > one.getMaxY() + one.getHeight());
+	}
 }

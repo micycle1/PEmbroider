@@ -5577,7 +5577,10 @@ public class PEmbroiderGraphics {
 				return; // nothing to draw
 			}
 
-			PGraphics pg = createRaster((int) PApplet.ceil(tw), (int) PApplet.ceil(ta + td));
+			// glyphs can reach outside the box given by their width, ascent and descent
+			int pad = (int) PApplet.ceil(FONT_SCALE);
+			float leading = pg0.textLeading * (str.split("\n",-1).length-1);
+			PGraphics pg = createRaster((int) PApplet.ceil(tw) + pad*2, (int) PApplet.ceil(ta + td + leading) + pad*2);
 			pg.beginDraw();
 			pg.background(0);
 			pg.fill(255);
@@ -5586,7 +5589,7 @@ public class PEmbroiderGraphics {
 			pg.textFont(TRUE_FONT);
 			pg.textSize(FONT_SCALE);
 			pg.textAlign(PConstants.LEFT, PConstants.TOP);
-			pg.text(str, 0, 0);
+			pg.text(str, pad, pad);
 			pg.endDraw();
 //			hatchRaster(pg,x,y);
 			List<Boolean> isHoles = new ArrayList<Boolean>();
@@ -5599,7 +5602,7 @@ public class PEmbroiderGraphics {
 //					continue;
 //				}
 				for (int j = 0; j < conts.get(i).size(); j++) {
-					conts.get(i).get(j).add(new PVector(x, y));
+					conts.get(i).get(j).add(new PVector(x - pad, y - pad));
 				}
 //				conts.set(i,resampleHalfKeepCorners(resampleHalf(resampleHalf(conts.get(i))),0.1f));
 				conts.set(i, PEmbroiderTrace.approxPolyDP(conts.get(i), 1));
