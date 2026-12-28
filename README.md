@@ -97,23 +97,15 @@ PEmbroider comes with a variety of [examples](examples/README.md) which demonstr
 
 *This section is primarily intended for developers who wish to modify, extend, or contribute to the PEmbroider library itself.* 
 
-To compile the library from source: First, open the project in Eclipse; then:
+PEmbroider is built with [Maven](https://maven.apache.org/), and requires JDK 17 or newer. From the root of this repository, run:
 
-Follow this excerpt from [processing/processing-library-template](https://github.com/processing/processing-library-template):
- 
-> * From the Eclipse menu bar, choose *Window* → *Show View* → *Ant*. A tab with the title "Ant" will pop up on the right side of your Eclipse editor.
-> * Drag the `resources/build.xml` file in there, and a new item "ProcessingLibs" will appear.
-> * Press the "Play" button inside the "Ant" tab.
-> 
-> If BUILD SUCCESSFUL: The Library template will start to compile, control messages will appear in the console window, warnings can be ignored. When finished it should say BUILD SUCCESSFUL. Congratulations, you're set and you can start modifying the library by making changes to the source code in the `src` directory.
-> 
-> If BUILD FAILED: In case the compile process fails, check the output in the console, which will give you a closer idea of what went wrong. Errors may have been caused by Incorrect path settings in the `build.properties` file.
+```
+mvn clean package
+```
 
-Here are the same steps, in screenshots:
+The compiled library is written to `target/`, along with jars of its source code and Javadoc. Processing itself is downloaded automatically from Maven Central.
 
-![Compilation steps in Eclipse](images/eclipse_steps.png)
-
-If there are any issues, download a fresh copy of this repository, and try carefully following [Processing's official documentation](https://github.com/processing/processing-library-template).
+To work on the library in Eclipse, choose *File* → *Import* → *Existing Maven Projects* and select this repository.
 
 
 ---
