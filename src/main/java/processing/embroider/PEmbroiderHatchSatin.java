@@ -1,5 +1,6 @@
 package processing.embroider;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import processing.core.*;
 
@@ -189,18 +190,17 @@ public class PEmbroiderHatchSatin {
 	}
 
 
-	static boolean floodBridgeHoleAt(Im src, Im cache, Pt p0){
+	// pixels reached by this call are set to id in visited, so that calls with different ids can share one image
+	static boolean floodBridgeHoleAt(Im src, Im cache, Im visited, int id, Pt p0){
 
-		Im dst = new Im(src.w,src.h);
-		ArrayList<Pt> Q = new ArrayList<Pt>();
+		ArrayDeque<Pt> Q = new ArrayDeque<Pt>();
 		ArrayList<Pt> P = new ArrayList<Pt>();
 		Q.add(new Pt(p0));
-		dst.set(p0,1);
+		visited.set(p0,id);
 		Pt leftmost = new Pt(p0);
 		while (Q.size()>0){
 
-			Pt n = Q.get(0);
-			Q.remove(0);
+			Pt n = Q.remove();
 			P.add(new Pt(n));
 			//if (n.x < leftmost.x){
 			//  leftmost.x = n.x;
@@ -222,20 +222,20 @@ public class PEmbroiderHatchSatin {
 			Pt r = new Pt(n.x+1,n.y);
 			Pt u = new Pt(n.x,n.y-1);
 			Pt d = new Pt(n.x,n.y+1);
-			if (dst.get(l)==0 && src.get(l)==0){
-				dst.set(l,1);
+			if (visited.get(l)!=id && src.get(l)==0){
+				visited.set(l,id);
 				Q.add(l);
 			}
-			if (dst.get(r)==0 && src.get(r)==0){
-				dst.set(r,1);
+			if (visited.get(r)!=id && src.get(r)==0){
+				visited.set(r,id);
 				Q.add(r);
 			}
-			if (dst.get(u)==0 && src.get(u)==0){
-				dst.set(u,1);
+			if (visited.get(u)!=id && src.get(u)==0){
+				visited.set(u,id);
 				Q.add(u);
 			}
-			if (dst.get(d)==0 && src.get(d)==0){
-				dst.set(d,1);
+			if (visited.get(d)!=id && src.get(d)==0){
+				visited.set(d,id);
 				Q.add(d);
 			}
 		}
@@ -680,6 +680,8 @@ public class PEmbroiderHatchSatin {
 
 	static void bridgeHoles(Im im){
 		Im cache = new Im(im.w,im.h);
+		Im visited = new Im(im.w,im.h);
+		int id = 0;
 		for (int i = 0; i < im.h; i++){
 			boolean seenOn = false;
 			for (int j = 0; j < im.w; j++){
@@ -689,8 +691,8 @@ public class PEmbroiderHatchSatin {
 				}else{
 					if (!seenOn){
 						cache.set(p,1);
-					}else{
-						floodBridgeHoleAt(im,cache,p);
+					}else if (cache.get(p) == 0){
+						floodBridgeHoleAt(im,cache,visited,++id,p);
 					}
 				}
 			}
@@ -699,28 +701,22 @@ public class PEmbroiderHatchSatin {
 	}
 
 	static ArrayList<ArrayList<Pt>> satinStitchesMultiple(Im im){
-		Im cpy = new Im(im);
-		Im src = new Im(im);
 		ArrayList<ArrayList<Pt>> ret = new ArrayList<ArrayList<Pt>>();
-		ArrayList<Pt> pts;
-		if (G.SATIN_MODE != PEmbroiderGraphics.BOUSTROPHEDON) {
-			pts = satinStitches(cpy,src,hiPt(im),1);
-		}else {
-			pts = boustrophedonStitches(cpy,src,hiPt(im),1);
-		}
-		ret.add(pts);
-		for (int i = 0; i < pts.size(); i++){
-			cpy.set(pts.get(i),0);
-		}
-		boolean redo = false;
-		for (int i = 0; i < cpy.data.length; i++){
-			if (cpy.data[i] > 0){
-				redo = true;
-				break;
+		Im rest = new Im(im);
+		Pt start = hiPt(rest);
+		while (start != null){
+			Im src = new Im(rest);
+			ArrayList<Pt> pts;
+			if (G.SATIN_MODE != PEmbroiderGraphics.BOUSTROPHEDON) {
+				pts = satinStitches(rest,src,start,1);
+			}else {
+				pts = boustrophedonStitches(rest,src,start,1);
 			}
-		}
-		if (redo){
-			ret.addAll(satinStitchesMultiple(cpy));
+			ret.add(pts);
+			for (int i = 0; i < pts.size(); i++){
+				rest.set(pts.get(i),0);
+			}
+			start = hiPt(rest);
 		}
 		return ret;
 	}

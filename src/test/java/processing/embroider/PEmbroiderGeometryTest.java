@@ -123,6 +123,16 @@ class PEmbroiderGeometryTest {
 		assertFalse(e.hatchSpiral_v3(squareAt(-100, -100, 50), 5, 9999, true, false).isEmpty());
 	}
 
+	@Test
+	void spiralHatchMovesWithTheShape() {
+		ArrayList<PVector> spiral = e.hatchSpiral_v3(squareAt(20, 20, 50), 5, 9999, true, false).get(0);
+		ArrayList<PVector> moved = e.hatchSpiral_v3(squareAt(520, -80, 50), 5, 9999, true, false).get(0);
+		assertEquals(spiral.size(), moved.size());
+		for (int i = 0; i < spiral.size(); i++) {
+			assertPoint(spiral.get(i).x + 500, spiral.get(i).y - 100, moved.get(i));
+		}
+	}
+
 	// ---- 2.5 random walk hatching
 
 	@Test

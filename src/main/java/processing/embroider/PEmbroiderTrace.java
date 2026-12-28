@@ -415,21 +415,19 @@ public class PEmbroiderTrace {
 			n = (int)((float)m/(float)d);
 		}
 		
-		int[][] iso = new int[n][w*h];
+		int[] iso = new int[w*h];
 		 
 		float[] thresh = new float[n];
 		for (int i = 0; i < n; i++) {
 			thresh[i] = ((float)(i+1)/(float)(n+1))*m;
 		}
-		for (int j = 0; j < n; j++) {
-			for (int i = 0; i < w*h; i++) {		
-				iso[j][i] =  dt[i] > thresh[j]?1:0;
-			}
-		}
-	
 		ArrayList<ArrayList<ArrayList<PVector>>> isolines = new ArrayList<ArrayList<ArrayList<PVector>>>();
 		for (int j = 0; j < n; j++) {
-			ArrayList<ArrayList<PVector>> c = findContours(iso[j],w,h);
+			// findContours modifies the image, but every pixel is set again for the next threshold
+			for (int i = 0; i < w*h; i++) {
+				iso[i] = dt[i] > thresh[j]?1:0;
+			}
+			ArrayList<ArrayList<PVector>> c = findContours(iso,w,h);
 			for (int i = 0; i < c.size(); i++) {
 				c.set(i,approxPolyDP(c.get(i),1f));
 			}

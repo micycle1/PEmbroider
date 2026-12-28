@@ -62,6 +62,19 @@ class Isolated {
 				e.curveVertex(700, 0);
 			}
 		},
+		SATIN_WITH_MANY_PARTS {
+			@Override
+			void run() {
+				TestApplet.embroidery();
+				PEmbroiderHatchSatin.Im dots = new PEmbroiderHatchSatin.Im(8000, 1);
+				for (int x = 0; x < dots.w; x += 2) {
+					dots.set(x, 0, 1);
+				}
+				if (PEmbroiderHatchSatin.satinStitchesMultiple(dots).size() != 4000) {
+					throw new AssertionError("not every dot was stitched");
+				}
+			}
+		},
 		DENSE_ISOLINES {
 			@Override
 			void run() {

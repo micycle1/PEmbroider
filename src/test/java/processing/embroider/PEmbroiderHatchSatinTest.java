@@ -65,6 +65,13 @@ class PEmbroiderHatchSatinTest {
 		assertEquals(3, floodfill(src, new Im(5, 5))[0]);
 	}
 
+	// ---- 5 disconnected parts
+
+	@Test
+	void manySeparatePartsFitInMemory() throws Exception {
+		Isolated.assertCompletes(Isolated.Scenario.SATIN_WITH_MANY_PARTS);
+	}
+
 	// ---- 4.1 hole bridging
 
 	@Test
