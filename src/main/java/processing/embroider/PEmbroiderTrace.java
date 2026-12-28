@@ -137,7 +137,7 @@ public class PEmbroiderTrace {
 						ok = true;
 					}
 				}
-				if (wip.size() >= 3 &&
+				if (wip.get(i).size() >= 3 &&
 						PApplet.abs(wip.get(i).get(wip.get(i).size()-1).x - wip.get(i).get(0).x) +
 						PApplet.abs(wip.get(i).get(wip.get(i).size()-1).y - wip.get(i).get(0).y) <=d){
 					ok = true;
@@ -168,7 +168,7 @@ public class PEmbroiderTrace {
 		}
 		for (int i = 0; i < wip.size(); i++){
 			if (wip.get(i).size() > 1){
-				contours.addAll(wip);
+				contours.add(wip.get(i));
 			}
 		}
 		System.out.println(logPrefix+contours.size()+" contours.");
@@ -241,6 +241,12 @@ public class PEmbroiderTrace {
 		int lnbd = 1;
 
 		ArrayList<ArrayList<PVector>> contours = new ArrayList<ArrayList<PVector>>();
+		
+		// border number b is described by element b-2 of these lists. (Border 1 is the frame of the image.)
+		// Lone pixels have a border number but no contour, so contours are numbered separately
+		ArrayList<Boolean> borderIsHole = new ArrayList<Boolean>();
+		ArrayList<Integer> borderContour = new ArrayList<Integer>();
+		ArrayList<Integer> borderParent = new ArrayList<Integer>(); // index of a contour
 
 		for (int i = 1; i < h-1; i++){
 			F[i*w] = 0; F[i*w+w-1]=0;
@@ -272,9 +278,19 @@ public class PEmbroiderTrace {
 					if (F[i*w+j]!=1){lnbd = Math.abs(F[i*w+j]);}
 					continue;
 				}
+				boolean isHole = (j2 == j+1);
+				int parent = -1;
+				if (lnbd >= 2) {
+					// a border of the same kind is a sibling, otherwise it's what contains this one
+					parent = borderIsHole.get(lnbd-2) == isHole ? borderParent.get(lnbd-2) : borderContour.get(lnbd-2);
+				}
+				borderIsHole.add(isHole);
+				borderParent.add(parent);
+				
 				int i1 = -1, j1 = -1;
 				int[] i1j1 = cwNon0(F,w,h,i,j,i2,j2,0);
 				if (i1j1 == null){
+					borderContour.add(-1);
 					F[i*w+j] = -nbd;
 					if (F[i*w+j]!=1){lnbd = Math.abs(F[i*w+j]);}
 					continue;
@@ -286,32 +302,15 @@ public class PEmbroiderTrace {
 				int i3 = i;
 				int j3 = j;
 
+				borderContour.add(contours.size());
 				contours.add(new ArrayList<PVector>());
 				contours.get(contours.size()-1).add(new PVector(j,i));
 
 				
-		        boolean isHole = (j2 == j+1);
 		        if (oIsHole != null) {
 		        	oIsHole.add(isHole);
 		        }
 		        if (oParent != null) {
-		        	int b0 = lnbd-2;
-		        	int parent = -1;
-		        	if (b0 >= 0) {
-			        	if (oIsHole.get(b0)){
-			        		if (isHole){
-			        			parent = oParent.get(b0);
-			        		}else{
-			        			parent = b0;
-			        		}
-			        	}else{
-			        		if (isHole){
-			        			parent = b0;
-			        		}else{
-			        			parent = oParent.get(b0);
-			        		}
-			        	}
-		        	}
 		        	oParent.add(parent);
 		        }
 		        
@@ -489,15 +488,18 @@ public class PEmbroiderTrace {
 	  
 	  public static boolean[] dilate5(boolean[] im, int w, int h){
 		  boolean[] ret = new boolean[w*h];
-		  for (int i = w+w; i < w*h-w-w; i++){
-			  if (i%w<2){continue;}
-			  if (i%w>=w-2){continue;}
-			  if (im[i]){
-				  ret[i-w-w-1] = true; ret[i-w-w] = true; ret[i-w-w+1] = true;
-				  ret[i-w-2] = true;  ret[i-w-1] = true; ret[i-w] = true; ret[i-w+1] = true; ret[i-w+2] = true;
-				  ret[i-2] = true;    ret[i-1] = true;   ret[i] = true;   ret[i+1] = true;   ret[i+2] = true;
-				  ret[i+w-2] = true;  ret[i+w-1] = true; ret[i+w] = true; ret[i+w+1] = true; ret[i+w+2] = true;
-				  ret[i+w+w-1] = true;   ret[i+w+w] = true;   ret[i+w+w+1] = true;
+		  for (int i = 0; i < w*h; i++){
+			  if (!im[i]){continue;}
+			  // a 5x5 square without its corners
+			  for (int dy = -2; dy <= 2; dy++){
+				  int r = Math.abs(dy) == 2 ? 1 : 2;
+				  for (int dx = -r; dx <= r; dx++){
+					  int x = i%w+dx;
+					  int y = i/w+dy;
+					  if (x >= 0 && x < w && y >= 0 && y < h){
+						  ret[y*w+x] = true;
+					  }
+				  }
 			  }
 		  }
 		  return ret;
