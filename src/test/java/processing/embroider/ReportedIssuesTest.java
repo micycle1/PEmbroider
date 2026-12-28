@@ -385,4 +385,50 @@ class ReportedIssuesTest {
 			}
 		}
 	}
+
+	// ---- #79: spine hatching
+
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void spineHatchHasNoOutlineWithoutAStroke(boolean smooth) {
+		PEmbroiderGraphics e = embroidery(1);
+		e.fill(255, 0, 0);
+		e.noStroke();
+		if (smooth) {
+			PEmbroiderHatchSpine.hatchSpineSmooth(drawing(e));
+		} else {
+			PEmbroiderHatchSpine.hatchSpineVF(drawing(e));
+		}
+		assertFalse(e.polylines.isEmpty());
+		List<PVector> outline = poly(20, 20, 80, 20, 80, 100, 20, 100, 20, 20);
+		for (List<PVector> path : e.polylines) {
+			List<PVector> thread = thread(path);
+			long near = thread.stream().filter(p -> distance(p, outline) < 2).count();
+			assertTrue(near < 100, "outline drawn");
+		}
+	}
+
+	@Test
+	void spineHatchOfACircleDoesNotGetStuck() {
+		PEmbroiderGraphics e = embroidery(1);
+		PGraphics pg = e.app.createGraphics(200, 200);
+		pg.beginDraw();
+		pg.background(0);
+		pg.noStroke();
+		pg.fill(255);
+		pg.circle(100, 100, 150);
+		pg.endDraw();
+		e.toggleResample(false);
+		PEmbroiderHatchSpine.hatchSpineVF(pg);
+		for (List<PVector> path : e.polylines) {
+			double length = 0;
+			for (int i = 1; i < path.size(); i++) {
+				length += path.get(i - 1).dist(path.get(i));
+			}
+			Rectangle2D b = bounds(List.of(path));
+			double size = Math.hypot(b.getWidth(), b.getHeight());
+			double l = length;
+			assertTrue(length < 4 * size + 10, () -> l + " of thread in a path of size " + size + ", " + path.size() + " points");
+		}
+	}
 }

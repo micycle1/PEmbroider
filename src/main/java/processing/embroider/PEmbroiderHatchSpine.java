@@ -270,7 +270,9 @@ public class PEmbroiderHatchSpine{
 		 List<List<PVector>> contours0 = PEmbroiderTrace.findContours(iim,w,h);
 		 for (int i = 0; i < contours0.size(); i++) {
 			 contours0.set(i,PEmbroiderTrace.approxPolyDP(contours0.get(i),1));
-			 G.pushPolyline(contours0.get(i),G.currentStroke,0);
+			 if (G.isStroke) {
+				 G.pushPolyline(contours0.get(i),G.currentStroke,0);
+			 }
 			 contours0.set(i,PEmbroiderTrace.approxPolyDP(contours0.get(i),3));
 //			 pushPolyline(contours0.get(i),currentStroke,0);
 			 contours0.set(i,G.smoothen(contours0.get(i),0.5f,200));
@@ -484,7 +486,9 @@ public class PEmbroiderHatchSpine{
 		 List<List<PVector>> contours0 = PEmbroiderTrace.findContours(iim,w,h);
 		 for (int i = 0; i < contours0.size(); i++) {
 			 contours0.set(i,PEmbroiderTrace.approxPolyDP(contours0.get(i),2));
-			 G.pushPolyline(contours0.get(i),G.currentStroke,0);
+			 if (G.isStroke) {
+				 G.pushPolyline(contours0.get(i),G.currentStroke,0);
+			 }
 		 }
 		 
 		 float[] dt = G.perfectDistanceTransform(contours0,w,h);
